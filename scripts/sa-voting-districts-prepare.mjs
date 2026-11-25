@@ -20,7 +20,7 @@
  * Prints counts, timings and the cache size only; never names or numbers of
  * individual districts. Exits 1 with a code (NO_SHAPEFILE, BAD_ZIP, BAD_SHAPEFILE, COUNT_MISMATCH,
  * BAD_VD, NO_STATIONS, NO_GEOMETRY, NO_RESULTS, DUPLICATE_VD,
- * NO_JOIN, TOO_MANY_DISTRICTS, csv_header, ...) and writes nothing wrong.
+ * NO_JOIN, LOW_COVERAGE, TOO_MANY_DISTRICTS, csv_header, ...) and writes nothing wrong.
  */
 
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
@@ -35,7 +35,7 @@ import {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'local-data/sa/voting-districts');
-// Provisional (about 15 m); the tolerance is fixed by the controller at the gate.
+// Simplification tolerance: fixed at 0.000135 degrees (about 15 m).
 const DEFAULT_TOLERANCE_DEG = 0.000135;
 
 function option(name, fallback) {

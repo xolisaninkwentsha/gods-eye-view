@@ -32,7 +32,7 @@ const PREFIX = {
 const vdOf = (code) =>
   `99999${String(IEC_PROVINCES.indexOf(code)).padStart(3, '0')}`;
 
-async function fixture(shapeCodes = IEC_PROVINCES) {
+async function fixture(shapeCodes = IEC_PROVINCES, extraShapes = []) {
   const out = await mkdtemp(path.join(os.tmpdir(), 'vd-step-'));
   await mkdir(path.join(out, 'tiles'));
   await mkdir(path.join(out, 'stations'));
@@ -40,6 +40,7 @@ async function fixture(shapeCodes = IEC_PROVINCES) {
     vd: vdOf(code),
     muniCode: `${PREFIX[code]}001`,
   }));
+  districts.push(...extraShapes);
   await writeFile(
     path.join(out, 'tiles', '0_0.json'),
     JSON.stringify({ districts }),
@@ -197,40 +198,77 @@ test('runResults: an empty province fails with NO_RESULTS', async () => {
   }
 });
 
+/** `count` extra invented EC districts 99999900.. with a shape each. */
+const extraEc = (count) =>
+  Array.from({ length: count }, (_, i) => ({
+    vd: String(99999900 + i),
+    muniCode: 'EC901',
+  }));
+
+/** A stream that adds the extra EC districts to the EC tally. */
+function withExtraEc(count, tweak = () => {}) {
+  const base = fakeStream();
+  return async (code, opts) => {
+    const tally = await base(code, opts);
+    if (code === 'EC') {
+      for (const { vd } of extraEc(count))
+        tally.set(vd, { ...tally.get(vdOf('EC')) });
+      tweak(tally);
+    }
+    return tally;
+  };
+}
+
 test('runResults: a ward conflict leaves that district without a result', async () => {
-  const out = await fixture();
+  // 21 EC shapes, one under two wards: 20 of 21 join, which is over the floor.
+  const out = await fixture(IEC_PROVINCES, extraEc(20));
   try {
-    const base = fakeStream();
-    const stream = async (code, opts) => {
-      const tally = await base(code, opts);
-      if (code === 'EC') {
-        // A second district for EC so the province still joins, plus a conflict on the first.
-        tally.conflicts.add(vdOf('EC'));
-        tally.set('99999950', { ...tally.get(vdOf('EC')) });
-      }
-      return tally;
-    };
-    await writeFile(
-      path.join(out, 'tiles', '0_0.json'),
-      JSON.stringify({
-        districts: [
-          ...IEC_PROVINCES.map((c) => ({
-            vd: vdOf(c),
-            muniCode: `${PREFIX[c]}001`,
-          })),
-          { vd: '99999950', muniCode: 'EC002' },
-        ],
-      }),
-    );
+    const stream = withExtraEc(20, (tally) => tally.conflicts.add(vdOf('EC')));
     const lines = [];
     const index = await runResults({ out, stream, log: (l) => lines.push(l) });
     const { byVd } = JSON.parse(
       await readFile(path.join(out, 'results.json'), 'utf8'),
     );
     assert.equal(byVd[vdOf('EC')], undefined);
-    assert.ok(byVd['99999950']);
-    assert.equal(index.counts.joined, 9);
+    assert.ok(byVd['99999900']);
+    assert.equal(index.counts.joined, 28);
     assert.ok(lines.some((l) => /1 districts under two wards/.test(l)));
+  } finally {
+    await rm(out, { recursive: true, force: true });
+  }
+});
+
+test('runResults: LOW_COVERAGE under 95% in one province, nothing written', async () => {
+  // 20 EC shapes, 19 in the CSV: 95% passes. Two missing of 21 is 90.5%.
+  const out = await fixture(IEC_PROVINCES, extraEc(20));
+  try {
+    const lines = [];
+    const stream = withExtraEc(20, (tally) => {
+      tally.conflicts.add(vdOf('EC'));
+      tally.delete('99999900');
+    });
+    await assert.rejects(
+      runResults({ out, stream, log: (l) => lines.push(l) }),
+      (error) => {
+        assert.equal(error.code, 'LOW_COVERAGE');
+        assert.match(error.message, /^EC: 19 of 21$/);
+        return true;
+      },
+    );
+    assert.deepEqual(await written(out), []);
+  } finally {
+    await rm(out, { recursive: true, force: true });
+  }
+});
+
+test('runResults: exactly 95% coverage is accepted', async () => {
+  // 19 of 20 shapes join in EC (the extra 18 plus the base one, one dropped).
+  const out = await fixture(IEC_PROVINCES, extraEc(19));
+  try {
+    const stream = withExtraEc(19, (tally) => tally.delete('99999900'));
+    const index = await runResults({ out, stream, log() {} });
+    assert.equal(index.coverage.EC.both, 19);
+    assert.equal(index.coverage.EC.shapeOnly, 1);
   } finally {
     await rm(out, { recursive: true, force: true });
   }

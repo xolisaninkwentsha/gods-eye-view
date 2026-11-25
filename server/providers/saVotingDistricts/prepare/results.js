@@ -42,7 +42,7 @@ const PROVINCE_BY_PREFIX = Object.freeze({
   CPT: 'WP',
 });
 
-/** IEC province code for a MunicCode such as `EC101`, or null. */
+/** IEC province code for a MunicCode such as `EC901`, or null. */
 export function provinceOfMunicCode(code) {
   const prefix = String(code ?? '').match(/^[A-Za-z]+/)?.[0];
   return prefix ? (PROVINCE_BY_PREFIX[prefix] ?? null) : null;

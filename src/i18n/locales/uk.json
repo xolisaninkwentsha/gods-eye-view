@@ -4664,7 +4664,7 @@
   "Turnout {share}": "Явка {share}",
   "No result for this ward": "Немає результату для цього округу",
   "No result for this council": "Немає результату для цієї ради",
-  "Tie": "Нічия",
+  "Tie": "Рівність голосів",
   "Runner-up {party} {share}": "Друге місце: {party} {share}",
   "Margin {points} points": "Відрив {points} в. п.",
   "Unconfirmed: does not match the IEC seat count": "Не підтверджено: не збігається з кількістю мандатів IEC",

@@ -3,6 +3,7 @@
 // small LRU. Nothing here touches the network. Logs carry codes only.
 import fs from 'node:fs';
 import path from 'node:path';
+import { INDEX_VERSION } from './tileKeys.js';
 
 export const TILE_LRU = 48;
 
@@ -50,8 +51,10 @@ export class Lru {
 }
 
 /**
- * The cache reader. `load()` returns the index (or null when there is none)
- * and drops every held tile and the results when its `generatedAt` changed.
+ * The cache reader. `load()` returns the index (or null when there is none,
+ * or it is of an unknown version) and drops every held tile and the results
+ * when the index's or the geometry stamp's `generatedAt` changed. A read that
+ * started before such a drop is never stored into the new generation.
  */
 export function createCacheReader({
   cacheDir = path.join(process.cwd(), '.gev-cache', 'sa-voting-districts'),
@@ -61,16 +64,32 @@ export function createCacheReader({
 } = {}) {
   const tiles = new Lru(capacity);
   const stations = new Lru(capacity);
-  let generatedAt = null;
+  let seen = null; // the index and stamp generatedAt the held data belongs to
+  let generation = 0;
   let results = null; // Promise of byVd, or null when not loaded
 
   const readJson = async (...parts) =>
     JSON.parse(await fsImpl.readFile(path.join(cacheDir, ...parts), 'utf8'));
 
   function reset() {
+    generation += 1;
     tiles.clear();
     stations.clear();
     results = null;
+  }
+
+  /** The geometry stamp's `generatedAt`, or null when there is none. */
+  async function readStamp() {
+    try {
+      const stamp = await readJson('geometry.json');
+      return isObject(stamp) && typeof stamp.generatedAt === 'string'
+        ? stamp.generatedAt
+        : null;
+    } catch (error) {
+      if (error?.code !== 'ENOENT')
+        log.warn(`[sa-voting-districts] stamp ${readErrorCode(error)}`);
+      return null;
+    }
   }
 
   async function load() {
@@ -80,19 +99,26 @@ export function createCacheReader({
     } catch (error) {
       if (error?.code !== 'ENOENT')
         log.warn(`[sa-voting-districts] index ${readErrorCode(error)}`);
-      generatedAt = null;
+      seen = null;
       reset();
       return null;
     }
     if (!isObject(index) || typeof index.generatedAt !== 'string') {
       log.warn('[sa-voting-districts] index BAD_SHAPE');
-      generatedAt = null;
+      seen = null;
       reset();
       return null;
     }
-    if (index.generatedAt !== generatedAt) {
+    if (index.version !== INDEX_VERSION) {
+      log.warn('[sa-voting-districts] index BAD_VERSION');
+      seen = null;
       reset();
-      generatedAt = index.generatedAt;
+      return null;
+    }
+    const key = `${index.generatedAt}|${await readStamp()}`;
+    if (key !== seen) {
+      reset();
+      seen = key;
     }
     return index;
   }
@@ -100,19 +126,23 @@ export function createCacheReader({
   /** `byVd`, loaded once; an unreadable file is logged and joins nothing. */
   function loadResults() {
     if (!results) {
+      const started = generation;
       const pending = readJson('results.json').then((file) => {
         if (!isObject(file) || !isObject(file.byVd)) throw new Error('shape');
         return file.byVd;
       });
-      results = pending.catch((error) => {
+      const held = pending.catch((error) => {
         log.warn(
           `[sa-voting-districts] results ${
             error?.message === 'shape' ? 'BAD_SHAPE' : readErrorCode(error)
           }`,
         );
-        results = null; // try again on the next request
+        // Try again on the next request, unless a reset already replaced us.
+        if (generation === started) results = null;
         return {};
       });
+      results = held;
+      return held;
     }
     return results;
   }
@@ -120,6 +150,7 @@ export function createCacheReader({
   async function readTile(cache, dir, field, key) {
     const hit = cache.get(key);
     if (hit) return hit;
+    const started = generation;
     let list = [];
     try {
       const file = await readJson(dir, `${key}.json`);
@@ -135,7 +166,7 @@ export function createCacheReader({
           }`,
         );
     }
-    cache.set(key, list);
+    if (generation === started) cache.set(key, list);
     return list;
   }
 
@@ -146,7 +177,7 @@ export function createCacheReader({
     stationTile: (key) => readTile(stations, 'stations', 'stations', key),
     held: () => ({ tiles: tiles.size, stations: stations.size }),
     clear: () => {
-      generatedAt = null;
+      seen = null;
       reset();
     },
   };

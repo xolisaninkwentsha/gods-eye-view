@@ -104,7 +104,14 @@ export function saVotingDistrictsProxy({
           truncated = true;
           continue;
         }
-        stations.push(st);
+        stations.push({
+          vd: st.vd,
+          name: st.name,
+          venueType: st.venueType,
+          address: st.address,
+          lat: st.lat,
+          lon: st.lon,
+        });
       }
     return { state: 'ok', generatedAt, districts, stations, truncated };
   }

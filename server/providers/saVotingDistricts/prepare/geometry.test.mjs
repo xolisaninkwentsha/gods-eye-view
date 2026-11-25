@@ -14,11 +14,10 @@ import {
   readDistricts,
   readStations,
   simplifyDistrict,
-  tileKey,
-  tilesFor,
   writeAtomic,
   writeGeometryCache,
 } from './geometry.js';
+import { tileKey, tilesFor } from '../tileKeys.js';
 
 // Synthetic fixtures only: every district, ward, station and coordinate here
 // is invented. Real IEC / SA-Maps values never appear in tests.
@@ -205,7 +204,7 @@ const STATION_ROWS = [
     LONGITUDE: '28.2',
     VS_TYPE: 'Permanent',
     ADDRESS: '1 Made Up Road',
-    VENUE_DESC: 'Community hall',
+    VENUE_DESC: 'Test Venue Hall',
     OWNERSHIP: 'OWNER-SENTINEL',
   },
   {
@@ -336,7 +335,7 @@ test('readStations drops 0,0, outside-SA and non-finite points and omits OWNERSH
   assert.deepEqual(stations[0], {
     vd: '99999011',
     name: 'Invented Hall',
-    venueType: 'Community hall',
+    venueType: 'Test Venue Hall',
     address: '1 Made Up Road',
     lat: -26.15,
     lon: 28.2,
@@ -450,6 +449,29 @@ test('writeGeometryCache writes tiles atomically and a district in every tile it
     });
     assert.deepEqual(await readdir(path.join(dir, 'tiles')), ['-26.5_28.json']);
     assert.deepEqual(await readdir(path.join(dir, 'stations')), []);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('writeGeometryCache stamps geometry.json after the sweep, new on every run', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'vd-geometry-'));
+  try {
+    const districts = readDistricts(districtZip());
+    const options = { toleranceDeg: 0.000135 };
+    await writeGeometryCache(dir, districts, [], options);
+    const stamp = async () =>
+      JSON.parse(await readFile(path.join(dir, 'geometry.json'), 'utf8'));
+    const first = await stamp();
+    assert.deepEqual(Object.keys(first), ['generatedAt']);
+    assert.equal(new Date(first.generatedAt).toISOString(), first.generatedAt);
+    await new Promise((r) => setTimeout(r, 5));
+    await writeGeometryCache(dir, districts, [], options);
+    assert.notEqual((await stamp()).generatedAt, first.generatedAt);
+    assert.equal(
+      (await readdir(dir)).some((name) => name.endsWith('.tmp')),
+      false,
+    );
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

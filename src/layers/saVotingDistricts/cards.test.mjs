@@ -54,7 +54,7 @@ const makeStation = (extra = {}) =>
       {
         vd: '99999001',
         name: 'Example Community Hall',
-        venueType: 'Community hall',
+        venueType: 'Test Venue Hall',
         address: '1 Nowhere Road, Example Town',
         lat: -26.005,
         lon: 28.005,
@@ -185,7 +185,7 @@ test('a station card: name, venue type, address and its district', () => {
   assert.equal(card.id, `sa-voting-station-card:${s.key}`);
   assert.equal(card.title, 'Example Community Hall');
   assert.deepEqual(card.details, [
-    'Community hall',
+    'Test Venue Hall',
     '1 Nowhere Road, Example Town',
     'Voting district 99999001',
   ]);
@@ -203,7 +203,7 @@ test('a station without a name or venue keeps the rest', () => {
 test('a station without a district number has no bare district line', () => {
   const card = buildVotingStationCard(makeStation({ vd: '' }));
   assert.deepEqual(card.details, [
-    'Community hall',
+    'Test Venue Hall',
     '1 Nowhere Road, Example Town',
   ]);
   assert.ok(!card.details.some((d) => d.startsWith('Voting district')));

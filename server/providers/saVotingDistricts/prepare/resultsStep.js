@@ -7,6 +7,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { IEC_PROVINCES, streamProvince } from '../../saElections/iec.js';
+import { INDEX_VERSION } from '../tileKeys.js';
 import {
   countUnmappedShapes,
   districtOutcome,
@@ -16,6 +17,8 @@ import {
 } from './results.js';
 
 export const CONCURRENCY = 2;
+// A province must join at least 19 of every 20 of its shape districts.
+const FLOOR = { joined: 19, of: 20 };
 
 const seconds = (start) => ((performance.now() - start) / 1000).toFixed(1);
 const fail = (code, message) => Object.assign(new Error(message), { code });
@@ -82,8 +85,8 @@ export function readGeometryCache(out) {
 /**
  * Stream the province CSVs, tally every district, join with the shape
  * districts and write `results.json` and `index.json` into `out`. Nothing is
- * written unless every province succeeds and every province joins at least
- * one district (`NO_JOIN`). `stream` and `log` are injectable for tests.
+ * written unless every province succeeds, joins at least one district
+ * (`NO_JOIN`) and joins 95% of its shape districts (`LOW_COVERAGE`). `stream` and `log` are injectable for tests.
  */
 export async function runResults({
   out,
@@ -127,7 +130,11 @@ export async function runResults({
   let joined = 0;
   let csvOnly = 0;
   for (const code of IEC_PROVINCES) {
-    if (coverage[code].both === 0) throw fail('NO_JOIN', 'no district joins');
+    const { both, shapeOnly } = coverage[code];
+    if (both === 0) throw fail('NO_JOIN', 'no district joins');
+    // Integer form of both / (both + shapeOnly) < 0.95.
+    if (both * FLOOR.of < (both + shapeOnly) * FLOOR.joined)
+      throw fail('LOW_COVERAGE', `${code}: ${both} of ${both + shapeOnly}`);
     joined += coverage[code].both;
     csvOnly += coverage[code].csvOnly;
   }
@@ -136,7 +143,7 @@ export async function runResults({
 
   const generatedAt = new Date().toISOString();
   const index = {
-    version: 1,
+    version: INDEX_VERSION,
     generatedAt,
     counts: {
       districts: shapes.length,

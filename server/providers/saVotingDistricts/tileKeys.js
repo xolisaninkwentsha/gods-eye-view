@@ -4,6 +4,9 @@
 // bundle).
 export const TILE_DEG = 0.5;
 
+/** The `version` the prepare script writes into index.json; the reader checks it. */
+export const INDEX_VERSION = 1;
+
 /** Tile key for a point: the south-west corner of its 0.5 degree tile. */
 export function tileKey(lon, lat) {
   const south = Math.floor(lat / TILE_DEG) * TILE_DEG;

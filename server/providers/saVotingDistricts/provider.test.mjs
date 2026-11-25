@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { parseBbox, saVotingDistrictsProxy } from './index.js';
-import { Lru } from './tiles.js';
+import { createCacheReader, Lru } from './tiles.js';
 
 // Everything below is invented: synthetic tiles, ids 99999xxx, made-up names.
 const GEN = '2026-01-01T00:00:00.000Z';
@@ -33,7 +33,12 @@ const station = (vd, lat, lon) => ({
   lon,
 });
 
-async function makeCache({ index = true, tiles = {}, stations = {} } = {}) {
+async function makeCache({
+  index = true,
+  stamp = true,
+  tiles = {},
+  stations = {},
+} = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), 'gev-sa-vd-'));
   await mkdir(path.join(dir, 'tiles'));
   await mkdir(path.join(dir, 'stations'));
@@ -44,6 +49,7 @@ async function makeCache({ index = true, tiles = {}, stations = {} } = {}) {
     );
   if (index)
     await put('index.json', { version: 1, generatedAt: GEN, counts: {} });
+  if (stamp) await put('geometry.json', { generatedAt: GEN });
   await put('results.json', {
     version: 1,
     generatedAt: GEN,
@@ -327,7 +333,7 @@ test('a changed generatedAt reloads results and tiles', async (t) => {
   assert.equal((await h.request(url)).body.districts[0].result.winner, 'EXA');
   await writeFile(
     path.join(h.dir, 'index.json'),
-    JSON.stringify({ generatedAt: '2026-02-02T00:00:00.000Z' }),
+    JSON.stringify({ version: 1, generatedAt: '2026-02-02T00:00:00.000Z' }),
   );
   const res = await h.request(url);
   assert.equal(res.body.districts[0].result.winner, 'EXC');
@@ -380,4 +386,139 @@ test('close drops the held cache', async (t) => {
   });
   assert.equal(typeof close, 'function');
   close();
+});
+
+test('a changed geometry stamp reloads the tiles', async (t) => {
+  const h = await harness({
+    tiles: { '-26.5_28': [district(99999001, [28.1, -26.4, 28.2, -26.3])] },
+  });
+  cleanup(t, h);
+  const url = '/?bbox=28,-26.5,28.5,-26';
+  const first = await h.request(url);
+  assert.deepEqual(first.body.districts[0].rings[0][0], [28.1, -26.4]);
+  const moved = [28.15, -26.35, 28.25, -26.25];
+  await writeFile(
+    path.join(h.dir, 'tiles', '-26.5_28.json'),
+    JSON.stringify({ districts: [district(99999001, moved)] }),
+  );
+  const stale = await h.request(url);
+  assert.deepEqual(stale.body.districts[0].rings[0][0], [28.1, -26.4]);
+  await writeFile(
+    path.join(h.dir, 'geometry.json'),
+    JSON.stringify({ generatedAt: '2026-03-03T00:00:00.000Z' }),
+  );
+  const fresh = await h.request(url);
+  assert.deepEqual(fresh.body.districts[0].rings[0][0], [28.15, -26.35]);
+});
+
+test('a cache with no geometry stamp still serves', async (t) => {
+  const h = await harness({
+    stamp: false,
+    tiles: { '-26.5_28': [district(99999001, [28.1, -26.4, 28.2, -26.3])] },
+  });
+  cleanup(t, h);
+  const res = await h.request('/?bbox=28,-26.5,28.5,-26');
+  assert.equal(res.body.state, 'ok');
+  assert.equal(res.body.districts.length, 1);
+});
+
+test('clear drops the held tiles, stations and results', async (t) => {
+  const h = await harness({
+    tiles: { '-26.5_28': [district(99999001, [28.1, -26.4, 28.2, -26.3])] },
+    stations: { '-26.5_28': [station(99999001, -26.35, 28.15)] },
+  });
+  cleanup(t, h);
+  const reader = createCacheReader({ cacheDir: h.dir, log: { warn() {} } });
+  await reader.load();
+  await reader.districtTile('-26.5_28');
+  await reader.stationTile('-26.5_28');
+  assert.deepEqual(reader.held(), { tiles: 1, stations: 1 });
+  reader.clear();
+  assert.deepEqual(reader.held(), { tiles: 0, stations: 0 });
+});
+
+/** A readFile whose answers are released by hand, to race a reset. */
+function gatedFs(files) {
+  const waiting = [];
+  let reads = 0;
+  return {
+    get reads() {
+      return reads;
+    },
+    release: () => waiting.splice(0).forEach((go) => go()),
+    releaseNext: () => waiting.shift()?.(),
+    fsImpl: {
+      readFile: (file) =>
+        new Promise((resolve, reject) => {
+          reads += 1;
+          waiting.push(() => {
+            const name = path.basename(file);
+            if (name in files) resolve(JSON.stringify(files[name]));
+            else reject(Object.assign(new Error('x'), { code: 'ENOENT' }));
+          });
+        }),
+    },
+  };
+}
+
+test('a tile read that started before a reset is not cached afterwards', async () => {
+  const gate = gatedFs({
+    'k.json': { districts: [district(99999001, [1, 1, 2, 2])] },
+  });
+  const reader = createCacheReader({ fsImpl: gate.fsImpl, cacheDir: '/x' });
+  const pending = reader.districtTile('k');
+  reader.clear();
+  gate.release();
+  const list = await pending;
+  assert.equal(list.length, 1, 'the caller still gets what it read');
+  assert.deepEqual(reader.held(), { tiles: 0, stations: 0 });
+});
+
+test('a failed results read from before a reset does not unset the new one', async () => {
+  const files = {};
+  const gate = gatedFs(files);
+  const reader = createCacheReader({
+    fsImpl: gate.fsImpl,
+    cacheDir: '/x',
+    log: { warn() {} },
+  });
+  const old = reader.loadResults();
+  reader.clear();
+  const current = reader.loadResults();
+  gate.releaseNext(); // the old read fails: no results.json yet
+  await old;
+  assert.equal(reader.loadResults(), current, 'the new read is still held');
+  files['results.json'] = { byVd: { 99999001: { a: 1 } } };
+  gate.release();
+  assert.deepEqual(await current, { 99999001: { a: 1 } });
+  assert.equal(gate.reads, 2);
+});
+
+test('a station in the cache is returned with its whitelisted fields only', async (t) => {
+  const h = await harness({
+    tiles: { '-26.5_28': [district(99999001, [28.1, -26.4, 28.2, -26.3])] },
+    stations: {
+      '-26.5_28': [
+        { ...station(99999001, -26.35, 28.15), ownership: 'Example Owner' },
+      ],
+    },
+  });
+  cleanup(t, h);
+  const res = await h.request('/?bbox=28,-26.5,28.5,-26');
+  assert.deepEqual(res.body.stations, [station(99999001, -26.35, 28.15)]);
+});
+
+test('an index of an unknown version answers no-data', async (t) => {
+  const h = await harness({
+    tiles: { '-26.5_28': [district(99999001, [28.1, -26.4, 28.2, -26.3])] },
+  });
+  cleanup(t, h);
+  await writeFile(
+    path.join(h.dir, 'index.json'),
+    JSON.stringify({ version: 2, generatedAt: GEN, counts: {} }),
+  );
+  const res = await h.request('/?bbox=28,-26.5,28.5,-26');
+  assert.equal(res.body.state, 'no-data');
+  assert.deepEqual(res.body.districts, []);
+  assert.deepEqual(h.logs, ['[sa-voting-districts] index BAD_VERSION']);
 });

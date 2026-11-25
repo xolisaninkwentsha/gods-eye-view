@@ -44,13 +44,13 @@ What it does:
 - **Results:** streams the nine IEC 2026 province results CSVs (about 245 MB in all), at most 2 at a time, through the elections provider’s fetch helpers with TLS on. These are the only downloads, and the only network use anywhere in this layer.
 - **Tally:** each district is counted with the same rule as the ward layer: the winner is the ward-ballot winner, a tie has no winner, and turnout is the larger of the ward or PR votes cast over registered voters.
 
-It prints counts and timings only, never names or values. It stops with a code instead of writing wrong data: for example `BAD_ZIP`, `BAD_SHAPEFILE`, `NO_GEOMETRY`, `NO_JOIN` or `TOO_MANY_DISTRICTS`.
+It prints counts and timings only, never names or values. It stops with a code instead of writing wrong data: for example `BAD_ZIP`, `BAD_SHAPEFILE`, `NO_GEOMETRY`, `NO_JOIN`, `LOW_COVERAGE` (a province joined under 95% of its shapes) or `TOO_MANY_DISTRICTS`.
 
 **Run on 25 November 2026:** 23,696 districts and 23,676 stations kept. All 23,696 districts joined to results, with none only in the CSVs and none only in the shapes, in every province. It took about 39 seconds, peaked at about 1.2 GB of memory, and wrote a cache of about 64 MB. Run it by hand and not inside the always-on server for that reason.
 
 ## The cache
 
-`.gev-cache/sa-voting-districts/` holds the tiles, the stations, the results and an index of counts. It is rebuilt only by the script, and the shipped council and ward results are never touched. The server reads this cache only.
+`.gev-cache/sa-voting-districts/` holds the tiles, the stations, `geometry.json` (a stamp the geometry step writes last), the results and `index.json` (an index of counts). The server reloads its held tiles when either stamp changes. It is rebuilt only by the script, and the shipped council and ward results are never touched. The server reads this cache only.
 
 ## The provider
 
@@ -77,7 +77,7 @@ It prints counts and timings only, never names or values. It stops with a code i
 
 ## For maintainers
 
-Server code must never import from `scripts/`. Vite bundles the config’s imports, and the `#!` line of a script breaks it. `server/providers/saVotingDistricts/importGraph.test.mjs` guards this, so shared code has to live outside `scripts/`.
+Runtime server code, meaning anything reachable from a provider’s `index.js` or from `vite.config`, must never import from `scripts/`. Vite bundles the config’s imports, and the `#!` line of a script breaks it. The prepare modules under `server/providers/saVotingDistricts/prepare/` are CLI-only, so they may import from `scripts/`. `server/providers/saVotingDistricts/importGraph.test.mjs` enforces the runtime side, so code the server shares with them has to live outside `scripts/`.
 
 ## Not included, and why
 

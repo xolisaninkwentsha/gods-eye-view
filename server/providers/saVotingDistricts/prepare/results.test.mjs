@@ -248,7 +248,7 @@ test('exactly the cap is accepted', async () => {
 });
 
 test('municipality codes map to their province', () => {
-  assert.equal(provinceOfMunicCode('EC123'), 'EC');
+  assert.equal(provinceOfMunicCode('EC923'), 'EC');
   assert.equal(provinceOfMunicCode('XYZ'), null);
   assert.equal(provinceOfMunicCode(undefined), null);
   for (const [prefix, province] of [
@@ -278,11 +278,11 @@ test('coverage counts both, csv-only and shape-only per province', () => {
     ['GP', new Set(['4'])],
   ]);
   const shapes = [
-    { vd: '1', muniCode: 'EC101' },
+    { vd: '1', muniCode: 'EC901' },
     { vd: '2', muniCode: 'BUF' },
     { vd: '9', muniCode: 'NMA' },
     { vd: '4', muniCode: 'JHB' },
-    { vd: '5', muniCode: 'WC011' },
+    { vd: '5', muniCode: 'WC911' },
     { vd: '6', muniCode: 'ZZZ' },
   ];
   assert.deepEqual(provinceCoverage(csv, shapes, ['EC', 'GP', 'WP']), {
@@ -359,7 +359,7 @@ test('two districts of one ward sum to the ward, with a party alias', async () =
 test('unmapped municipality prefixes are counted', () => {
   assert.equal(
     countUnmappedShapes([
-      { vd: '1', muniCode: 'EC101' },
+      { vd: '1', muniCode: 'EC901' },
       { vd: '2', muniCode: 'ZZ9' },
       { vd: '3', muniCode: '' },
     ]),

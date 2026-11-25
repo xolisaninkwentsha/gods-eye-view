@@ -19,9 +19,8 @@ import {
   unzip,
 } from '../../../../scripts/build-admin-packs.mjs';
 
-import { TILE_DEG, tileKey, tilesFor } from '../tileKeys.js';
+import { tileKey, tilesFor } from '../tileKeys.js';
 
-export { TILE_DEG, tileKey, tilesFor };
 const DECIMALS = 5;
 const MAX_ZIP_BYTES = 200 * 1024 * 1024;
 const VD_PATTERN = /^\d{8}$/;
@@ -289,9 +288,10 @@ async function writeGroup(dir, name, items, wrap) {
  * Write `tiles/<key>.json` ({districts}) and `stations/<key>.json`
  * ({stations}) under `dir`. A district goes into every tile its box touches;
  * readers dedupe by vd. All geometry is prepared before any file is written,
- * and each file is written to a temp name then renamed. Returns counts and
- * the bytes written; `fallbacks` counts districts kept from their rounded
- * source rings because simplification left nothing.
+ * and each file is written to a temp name then renamed. `geometry.json` (a
+ * `generatedAt` stamp) is written last. Returns counts and the bytes written;
+ * `fallbacks` counts districts kept from their rounded source rings because
+ * simplification left nothing.
  */
 export async function writeGeometryCache(
   dir,
@@ -336,6 +336,11 @@ export async function writeGeometryCache(
   const s = await writeGroup(dir, 'stations', stationTiles, (list) => ({
     stations: list,
   }));
+  // The stamp comes last: the server reloads its held tiles when it changes.
+  await writeAtomic(
+    path.join(dir, 'geometry.json'),
+    JSON.stringify({ generatedAt: new Date().toISOString() }),
+  );
   return {
     districts: districts.length,
     stations: stations.length,
