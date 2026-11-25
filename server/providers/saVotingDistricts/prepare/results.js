@@ -14,6 +14,8 @@ import { normalizePartyName } from '../../../../src/layers/saElections/parties.j
 
 /** More than this many districts in one province CSV is a hostile or wrong file. */
 export const MAX_DISTRICTS = 6000;
+// Same rule as the shape side (geometry.js): an 8-digit voting district number.
+const VD_PATTERN = /^\d{8}$/;
 
 /**
  * Municipality-code prefix to IEC province code. The shapefile's MunicCode
@@ -55,12 +57,17 @@ function fail(code, message) {
  * wardCast, prCast}>`. Same columns, party names and dedupe keys as
  * `aggregateProvince`: ward and PR ballots only (DC rows ignored), registered
  * once per `wardId|VotingDistrict`, spoilt once per district and ballot.
+ * The district number is trimmed and must be 8 digits; other rows are skipped
+ * and counted in `tally.skipped`. A district seen under two ward ids is
+ * listed in `tally.conflicts` and gets no further tallying.
  * Throws `csv_header` for a missing column or an empty file, and
  * `TOO_MANY_DISTRICTS` past the cap.
  * @param {AsyncIterable<string[]>} records
  */
 export async function tallyDistricts(records) {
   const tally = new Map();
+  tally.skipped = 0;
+  tally.conflicts = new Set();
   const seenDistricts = new Set();
   const seenSpoilt = new Set();
   let col = null;
@@ -77,10 +84,19 @@ export async function tallyDistricts(records) {
     const ballot = (rec[col.BallotType] ?? '').trim();
     if (ballot !== 'Ward' && ballot !== 'PR') continue;
     const wardId = (rec[col.Ward] ?? '').replace(/\D/g, '');
+    if (wardId === '') continue;
     const vd = (rec[col.VotingDistrict] ?? '').trim();
-    if (wardId === '' || vd === '') continue;
+    if (!VD_PATTERN.test(vd)) {
+      tally.skipped++;
+      continue;
+    }
 
     let district = tally.get(vd);
+    if (district && district.wardId !== wardId) {
+      // One district under two wards: its result is ambiguous, so it gets none.
+      tally.conflicts.add(vd);
+      continue;
+    }
     if (!district) {
       if (tally.size >= MAX_DISTRICTS)
         throw fail('TOO_MANY_DISTRICTS', 'csv has too many voting districts');
@@ -129,6 +145,13 @@ export function districtOutcome(tally) {
     turnout,
     registered: tally.registered,
   };
+}
+
+/** How many shape districts have a MunicCode prefix that maps to no province. */
+export function countUnmappedShapes(shapes) {
+  let n = 0;
+  for (const { muniCode } of shapes) if (!provinceOfMunicCode(muniCode)) n++;
+  return n;
 }
 
 /**

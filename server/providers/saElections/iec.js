@@ -127,7 +127,7 @@ async function* splitLines(text) {
  * to disk. Any failure cancels the download. `aggregate` (records in, result out) replaces the
  * ward and council tally for callers that sum the same CSV another way.
  * @param {string} code
- * @returns {Promise<ProvinceTally>}
+ * @returns {Promise<ProvinceTally>} the result of `aggregate` when one is given (any type)
  */
 export async function streamProvince(
   code,

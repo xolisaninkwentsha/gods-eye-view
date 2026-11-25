@@ -9,6 +9,7 @@ import {
   MAX_DISTRICTS,
   districtOutcome,
   provinceOfMunicCode,
+  countUnmappedShapes,
   provinceCoverage,
   tallyDistricts,
 } from './results.js';
@@ -289,4 +290,79 @@ test('coverage counts both, csv-only and shape-only per province', () => {
     GP: { both: 1, csvOnly: 0, shapeOnly: 0 },
     WP: { both: 0, csvOnly: 0, shapeOnly: 1 },
   });
+});
+
+test('a padded district number is trimmed; bad numbers are skipped and counted', async () => {
+  const tally = await tallyDistricts(
+    records([
+      row('11111001', ' 99999001 ', 100, 'Ward', 0, 'ALPHA', 30),
+      row('11111001', '99999001', 100, 'Ward', 0, 'BETA', 20),
+      row('11111001', '9999900', 100, 'Ward', 0, 'ALPHA', 5),
+      row('11111001', '999990012', 100, 'Ward', 0, 'ALPHA', 5),
+      row('11111001', '9999900x', 100, 'Ward', 0, 'ALPHA', 5),
+      row('11111001', '', 100, 'Ward', 0, 'ALPHA', 5),
+      row('11111001', 'bad', 100, 'DC 40%', 0, 'ALPHA', 5),
+    ]),
+  );
+  assert.deepEqual([...tally.keys()], ['99999001']);
+  assert.equal(tally.get('99999001').registered, 100);
+  assert.deepEqual(
+    [...tally.get('99999001').votes],
+    [
+      ['ALPHA', 30],
+      ['BETA', 20],
+    ],
+  );
+  assert.equal(tally.skipped, 4);
+});
+
+test('a district under two ward ids is a conflict and is not tallied further', async () => {
+  const tally = await tallyDistricts(
+    records([
+      row('11111001', '99999001', 100, 'Ward', 0, 'ALPHA', 30),
+      row('11111002', '99999001', 100, 'Ward', 0, 'ALPHA', 30),
+      row('11111003', '99999002', 50, 'Ward', 0, 'ALPHA', 10),
+    ]),
+  );
+  assert.deepEqual([...tally.conflicts], ['99999001']);
+  assert.equal(tally.get('99999001').registered, 100);
+  assert.equal(tally.conflicts.has('99999002'), false);
+});
+
+test('two districts of one ward sum to the ward, with a party alias', async () => {
+  const rows = [
+    row('11111001', '99999001', 100, 'Ward', 2, 'ALPHA PARTY', 30),
+    row('11111001', '99999001', 100, 'Ward', 2, 'BETA', 20),
+    row('11111001', '99999001', 100, 'PR', 1, 'ALPHA PARTY', 45),
+    row('11111001', '99999002', 60, 'Ward', 1, 'Alpha  Party (PF)', 25),
+    row('11111001', '99999002', 60, 'Ward', 1, 'BETA*', 5),
+    row('11111001', '99999002', 60, 'PR', 3, 'BETA', 40),
+  ];
+  const ward = [...(await aggregateProvince(records(rows))).wards.values()][0];
+  const tally = await tallyDistricts(records(rows));
+  const parts = [...tally.values()];
+  const sum = (key) => parts.reduce((n, d) => n + d[key], 0);
+  assert.equal(sum('registered'), ward.registered);
+  assert.equal(sum('wardCast'), ward.wardCast);
+  assert.equal(sum('prCast'), ward.prCast);
+  const merged = new Map();
+  for (const d of parts)
+    for (const [party, v] of d.votes)
+      merged.set(party, (merged.get(party) ?? 0) + v);
+  assert.deepEqual([...merged].sort(), [...ward.votes].sort());
+  assert.deepEqual(
+    [...tally.get('99999002').votes.keys()],
+    ['ALPHA PARTY', 'BETA'],
+  );
+});
+
+test('unmapped municipality prefixes are counted', () => {
+  assert.equal(
+    countUnmappedShapes([
+      { vd: '1', muniCode: 'EC101' },
+      { vd: '2', muniCode: 'ZZ9' },
+      { vd: '3', muniCode: '' },
+    ]),
+    2,
+  );
 });
