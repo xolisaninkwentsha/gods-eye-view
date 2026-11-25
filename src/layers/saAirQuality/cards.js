@@ -54,8 +54,8 @@ export function buildSaAirQualityCard(station, nowMs) {
   const { readings } = station;
   const details = [];
   const provider = text(station.provider);
-  // Labelled: most stations carry no licence line, and a bare "South Africa"
-  // (the national network's name) reads as the country.
+  // Labelled: most stations carry no licence line, and a bare provider name
+  // such as "South Africa" reads as the country.
   if (provider) details.push(t('Provider: {name}', { name: provider }));
   details.push(
     station.isMonitor ? t('Reference monitor') : t('Low-cost sensor'),

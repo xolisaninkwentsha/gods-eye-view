@@ -53,7 +53,7 @@ A station whose latest PM2.5 is older than 3 hours, or that reports no PM2.5, is
 
 ### The card
 
-The card gives the station name, the provider (“Provider: South Africa”, so the network’s name does not read as the country), “Reference monitor” or “Low-cost sensor”, the PM2.5 value with its category, then PM10, NO₂ and O₃ when the station reports them, and the time of the reading. Each value is shown in the unit it was reported in, with no conversion. PM2.5 is shown to one decimal, truncated as the EPA does before choosing the category, so the value and the category always agree: 35.46 shows as 35.4, Moderate. PM10, NO₂ and O₃ are shown to 3 significant figures. Numbers use the interface language’s decimal separator. Times are in SAST. The card carries the provider’s licence lines (up to three, each cut to 90 characters) and “Data via OpenAQ”.
+The card gives the station name, the provider (“Provider: South Africa”, so a bare provider name does not read as the country), “Reference monitor” or “Low-cost sensor”, the PM2.5 value with its category, then PM10, NO₂ and O₃ when the station reports them, and the time of the reading. Each value is shown in the unit it was reported in, with no conversion. PM2.5 is shown to one decimal, truncated as the EPA does before choosing the category, so the value and the category always agree: 35.46 shows as 35.4, Moderate. PM10, NO₂ and O₃ are shown to 3 significant figures. Numbers use the interface language’s decimal separator. Times are in SAST. The card carries the provider’s licence lines (up to three, each cut to 90 characters) and “Data via OpenAQ”.
 
 Station names and provider names are data and are not translated; every other new string is in all locales.
 
