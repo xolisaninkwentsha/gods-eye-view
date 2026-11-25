@@ -39,6 +39,7 @@ import { saGovernanceProxy } from './saGovernance/index.js';
 import { saNewsProxy } from './saNews/index.js';
 import { saFacilitiesProxy } from './saFacilities/index.js';
 import { saAirQualityProxy } from './saAirQuality/index.js';
+import { saVotingDistrictsProxy } from './saVotingDistricts/index.js';
 import { newsProxy } from './news.js';
 import { inaturalistProxy } from './inaturalist/observations.js';
 import { acartiaProxy } from './acartia.js';
@@ -106,6 +107,7 @@ function localProviderPlugins({
     saNewsProxy(),
     saFacilitiesProxy(),
     saAirQualityProxy(),
+    saVotingDistrictsProxy(),
     newsProxy(),
     inaturalistProxy(),
     acartiaProxy(),

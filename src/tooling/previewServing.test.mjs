@@ -23,6 +23,7 @@ test('data providers have both hooks; credential editing stays development-only'
   assert.ok(plugins.some(({ name }) => name === 'sa-news'));
   assert.ok(plugins.some(({ name }) => name === 'sa-facilities'));
   assert.ok(plugins.some(({ name }) => name === 'sa-air-quality'));
+  assert.ok(plugins.some(({ name }) => name === 'sa-voting-districts'));
   assert.ok(plugins.some(({ name }) => name === 'inaturalist'));
   assert.ok(plugins.some(({ name }) => name === 'acartia'));
   for (const plugin of plugins) {
@@ -137,6 +138,8 @@ test('real dev and built-preview servers serve provider JSON and terminate unkno
         ['/api/sa-facilities?set=unknown', 400],
         // Answered by the provider itself, before any OpenAQ request.
         ['/api/sa-air-quality/unknown', 404],
+        ['/api/sa-voting-districts/unknown', 404],
+        ['/api/sa-voting-districts?bbox=bad', 400],
         ['/api/terrain/heights?points=invalid', 400],
         ['/api/overpass', 405],
         ['/api/overpass/status', 200],
