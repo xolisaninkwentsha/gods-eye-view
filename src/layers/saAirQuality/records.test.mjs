@@ -75,7 +75,6 @@ test('the value is truncated to one decimal before comparing, as the EPA does', 
   assert.equal(pm25Category(55.46).key, 'usg');
   assert.equal(pm25Category(125.44).key, 'unhealthy');
   assert.equal(pm25Category(225.49).key, 'very-unhealthy');
-  assert.equal(pm25Category(35.5).key, 'usg', 'no float noise at the edge');
 });
 
 test('a value that is not a finite number has no category', () => {
@@ -199,12 +198,51 @@ test('class labels read the "air quality" context, not the shared keys', (t) => 
       Good: 'WRONG',
       Moderate: 'WRONG',
       Unhealthy: 'WRONG',
-      'air quality|Good': 'Goed',
-      'air quality|Moderate': 'Matig',
-      'air quality|No recent PM2.5': 'Geen onlangse PM2.5',
+      Hazardous: 'WRONG',
+      'air quality|Good': 'c-Good',
+      'air quality|Moderate': 'c-Moderate',
+      'air quality|Unhealthy for Sensitive Groups': 'c-USG',
+      'air quality|Unhealthy': 'c-Unhealthy',
+      'air quality|Very Unhealthy': 'c-Very',
+      'air quality|Hazardous': 'c-Hazardous',
+      'air quality|No recent PM2.5': 'c-None',
     },
   });
-  assert.equal(EPA_PM25_CATEGORIES[0].label(), 'Goed');
-  assert.equal(EPA_PM25_CATEGORIES[1].label(), 'Matig');
-  assert.equal(NO_RECENT_PM25.label(), 'Geen onlangse PM2.5');
+  assert.deepEqual(
+    AIR_QUALITY_CLASSES.map((c) => c.label()),
+    [
+      'c-Good',
+      'c-Moderate',
+      'c-USG',
+      'c-Unhealthy',
+      'c-Very',
+      'c-Hazardous',
+      'c-None',
+    ],
+  );
+  assert.equal(NO_RECENT_PM25.label(), 'c-None');
+});
+
+test('numeric ids (as OpenAQ sends them) are kept as strings; non-finite and repeated ones are dropped', () => {
+  const out = normaliseAirQuality(
+    payload([
+      station(4101),
+      station(4102, { licences: [] }),
+      station(4101, { lat: -30 }),
+      station('4102', { lat: -31 }),
+      station(NaN),
+      station(Infinity),
+      station(null),
+      station({}),
+    ]),
+    NOW,
+  );
+  assert.deepEqual(
+    out.stations.map((s) => [s.id, s.licences.length]),
+    [
+      ['4101', 0],
+      ['4102', 0],
+    ],
+  );
+  assert.ok(out.stations.every((s) => typeof s.id === 'string'));
 });

@@ -107,6 +107,7 @@ test('draws one dot per station on the GPU icon path (recede) with the contract 
   assert.equal(h.layer.name, 'SA air quality (OpenAQ)');
   assert.equal(h.layer.icon, '🌫');
   assert.equal(h.layer.getStats().count, 1);
+  assert.equal(h.layer.updateInterval, 120000);
 });
 
 test('a reference monitor has a 2 px white ring; a low-cost sensor has none', async () => {
@@ -616,4 +617,29 @@ test('update before enable does nothing; destroy disposes the set', async () => 
   assert.equal(await layer.update(), false);
   layer.destroy();
   assert.ok(liveSet(draw, ':dots') === undefined);
+});
+
+test('numeric station ids (as the server sends them) draw, count, pick, show a card and list', async () => {
+  const h = harness(
+    sourceOf(
+      payload([
+        station(4101, 12, { licences: [] }),
+        station(4102, 80, { lat: -30, isMonitor: false }),
+      ]),
+    ),
+  );
+  assert.equal(await h.layer.update(), true);
+  assert.deepEqual(
+    [...h.dots().items.keys()],
+    ['sa-air-quality:4101', 'sa-air-quality:4102'],
+  );
+  const counts = h.layer.getRowControls().legend.map((r) => r.count);
+  assert.deepEqual(counts, [0, 1, 0, 1, 0, 0, 0]);
+  h.click('sa-air-quality:4101');
+  assert.equal(h.overlay.entries.get(ID)[0].id, 'sa-air-quality-card:4101');
+  const records = h.layer.getAnalystRecords();
+  assert.deepEqual(
+    records.map((r) => r.id),
+    ['4101', '4102'],
+  );
 });

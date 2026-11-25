@@ -193,9 +193,10 @@ export function createSaAirQualityLayer({
     name: 'SA air quality (OpenAQ)',
     icon: '🌫',
     source: 'OpenAQ',
-    // The server sweeps hourly; refreshing more often only re-ages the
-    // colours (a PM2.5 reading stops colouring its dot after 3 h).
-    updateInterval: 600000,
+    // The server sweeps hourly, but answers `loading` while its first sweep
+    // runs; two minutes picks that up promptly and re-ages the colours (a
+    // PM2.5 reading stops colouring its dot after 3 h).
+    updateInterval: 120000,
 
     init(viewer) {
       if (_viewer)

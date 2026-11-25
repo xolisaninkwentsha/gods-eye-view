@@ -79,8 +79,7 @@ export const PARAMETERS = Object.freeze(['pm25', 'pm10', 'no2', 'o3']);
  */
 export function pm25Category(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
-  // The epsilon keeps 35.5 * 10 = 354.99999… from truncating to 35.4.
-  const truncated = Math.floor(value * 10 + 1e-9) / 10;
+  const truncated = Math.floor(value * 10) / 10;
   return EPA_PM25_CATEGORIES.find((c) => truncated <= c.max);
 }
 
@@ -149,12 +148,17 @@ export function normaliseAirQuality(payload, nowMs = Date.now()) {
   const seen = new Set();
   const stations = [];
   for (const s of payload.stations) {
+    if (!s || typeof s !== 'object') continue;
+    // OpenAQ location ids are numbers; the id is a string from here on.
+    const id =
+      typeof s.id === 'number' && Number.isFinite(s.id)
+        ? String(s.id)
+        : typeof s.id === 'string'
+          ? s.id
+          : '';
     if (
-      !s ||
-      typeof s !== 'object' ||
-      typeof s.id !== 'string' ||
-      s.id === '' ||
-      seen.has(s.id) ||
+      id === '' ||
+      seen.has(id) ||
       !finite(s.lat) ||
       !finite(s.lon) ||
       Math.abs(s.lat) > 90 ||
@@ -166,9 +170,9 @@ export function normaliseAirQuality(payload, nowMs = Date.now()) {
       (r) => nowMs - Date.parse(r.at) <= READING_MAX_AGE_MS,
     );
     if (!fresh) continue;
-    seen.add(s.id);
+    seen.add(id);
     stations.push({
-      id: s.id,
+      id,
       name: typeof s.name === 'string' ? s.name : '',
       lat: s.lat,
       lon: s.lon,

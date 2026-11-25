@@ -13,8 +13,8 @@ const MAX_LICENCE_LINES = 3;
 // a line of plain text, and a link is made only from an https URL.
 const text = (v) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : '');
 
-/** The value as the station reported it, free of float noise (12.300000000000001). */
-const shown = (value) => String(Number(value.toFixed(3)));
+/** The value to 3 significant figures: free of float noise (12.300000000000001), and 0.0004 ppm stays 0.0004. */
+const shown = (value) => String(Number(value.toPrecision(3)));
 
 /** The URL when it is an absolute https one; else ''. */
 export function httpsUrl(value) {
@@ -42,12 +42,14 @@ export function buildSaAirQualityCard(station, nowMs) {
 
   const pm25 = readings.pm25;
   if (pm25) {
+    const values = { value: shown(pm25.value), units: pm25.units };
     details.push(
-      t('PM2.5 {value} {units} · {category}', {
-        value: shown(pm25.value),
-        units: pm25.units,
-        category: cls.label(),
-      }),
+      cls === NO_RECENT_PM25
+        ? t('PM2.5 {value} {units} · too old to colour', values)
+        : t('PM2.5 {value} {units} · {category}', {
+            ...values,
+            category: cls.label(),
+          }),
     );
   } else {
     details.push(NO_RECENT_PM25.label());
@@ -60,7 +62,14 @@ export function buildSaAirQualityCard(station, nowMs) {
     const r = readings[key];
     if (r) details.push(`${label} ${shown(r.value)} ${r.units}`);
   }
-  const newest = pm25 ?? Object.values(readings)[0];
+  // The headline is PM2.5, so its time is shown even when another reading is
+  // newer; with no PM2.5, the newest reading's time is.
+  const newest =
+    pm25 ??
+    Object.values(readings).reduce(
+      (a, b) => (a && Date.parse(a.at) >= Date.parse(b.at) ? a : b),
+      null,
+    );
   if (newest)
     details.push(
       t('Measured {time} SAST', {

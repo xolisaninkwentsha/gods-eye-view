@@ -90,7 +90,7 @@ test('a PM2.5 reading older than 3 h shows its value, grey, as no recent PM2.5',
   );
   const card = buildSaAirQualityCard(s, NOW);
   assert.equal(card.accent, '#9e9e9e');
-  assert.ok(card.details.includes('PM2.5 12 µg/m³ · No recent PM2.5'));
+  assert.ok(card.details.includes('PM2.5 12 µg/m³ · too old to colour'));
 });
 
 test('a station without PM2.5 says so and shows the time of its newest reading', () => {
@@ -210,4 +210,56 @@ test('card labels read their own translations', (t) => {
   const { details } = buildSaAirQualityCard(make(), NOW);
   assert.ok(details.includes('Verwysingsmonitor'));
   assert.ok(details.includes('Data via OpenAQ (af)'));
+});
+
+test('values show three significant figures, so small gas readings are not zero', () => {
+  const show = (value) =>
+    buildSaAirQualityCard(
+      make({}, { no2: { value, units: 'ppm', at: minutesAgo(5) } }),
+      NOW,
+    ).details.find((d) => d.startsWith('NO₂'));
+  assert.equal(show(0.0004), 'NO₂ 0.0004 ppm');
+  assert.equal(show(0.0314), 'NO₂ 0.0314 ppm');
+  assert.equal(show(31), 'NO₂ 31 ppm');
+  assert.equal(show(812.5), 'NO₂ 813 ppm');
+});
+
+test('with no PM2.5 the time is that of the newest reading, whatever the parameter order', () => {
+  const s = make(
+    {},
+    {
+      pm10: { value: 23, units: 'µg/m³', at: minutesAgo(23 * 60) },
+      o3: { value: 31, units: 'ppb', at: minutesAgo(12) },
+    },
+  );
+  const { details } = buildSaAirQualityCard(s, NOW);
+  // 11:48 UTC is 13:48 SAST.
+  assert.ok(
+    details.includes('Measured Wed 25 Nov 13:48 SAST'),
+    details.join('|'),
+  );
+});
+
+test('with a PM2.5 reading the headline time is its own, even when another reading is newer', () => {
+  const s = make(
+    {},
+    {
+      pm25: { value: 12, units: 'µg/m³', at: minutesAgo(120) },
+      o3: { value: 31, units: 'ppb', at: minutesAgo(5) },
+    },
+  );
+  // 10:00 UTC is 12:00 SAST.
+  assert.ok(
+    buildSaAirQualityCard(s, NOW).details.includes(
+      'Measured Wed 25 Nov 12:00 SAST',
+    ),
+  );
+});
+
+test('numeric station ids give a card id and an empty licence list is fine', () => {
+  const s = make({ id: 4101, licences: [] });
+  assert.equal(s.id, '4101');
+  const card = buildSaAirQualityCard(s, NOW);
+  assert.equal(card.id, 'sa-air-quality-card:4101');
+  assert.equal(card.link, null);
 });
