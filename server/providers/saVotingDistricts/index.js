@@ -6,7 +6,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { makeRateLimiter, clientKey } from '../common/rate-limit.js';
 import { admitSameSiteKeyless } from '../common/same-site.js';
-import { tilesFor } from './prepare/geometry.js';
+import { tilesFor } from './tileKeys.js';
 import { createCacheReader } from './tiles.js';
 
 export const MAX_SPAN_DEG = 2;
