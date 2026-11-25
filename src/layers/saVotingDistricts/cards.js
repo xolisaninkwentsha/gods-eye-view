@@ -68,8 +68,9 @@ export function buildVotingDistrictCard(district) {
       );
   } else details.push(t('No result for this voting district'));
   if (result) {
+    // The ward layer's own message: the same percentage, translated once.
     if (Number.isFinite(result.turnout))
-      details.push(t('Turnout {pct}', { pct: pct(result.turnout) }));
+      details.push(t('Turnout {share}', { share: pct(result.turnout) }));
     if (Number.isFinite(result.registered))
       details.push(
         t('{n} registered voters', { n: formatNumber(result.registered) }),
@@ -87,7 +88,7 @@ export function buildVotingDistrictCard(district) {
 /** The card for one voting station: name, venue type, address and its district. */
 export function buildVotingStationCard(station) {
   const details = [station.venueType, station.address].filter(Boolean);
-  details.push(t('Voting district {vd}', { vd: station.vd }));
+  if (station.vd) details.push(t('Voting district {vd}', { vd: station.vd }));
   return entry(
     `sa-voting-station-card:${station.key}`,
     station.name || t('Unnamed station'),

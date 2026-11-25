@@ -149,6 +149,12 @@ test('urban and rural read the voting district context; other values show nothin
   assert.equal(settlementLabel('Rural'), 'Landelik');
 });
 
+test('turnout reads the ward layer’s own message, so it is translated once', (t) => {
+  t.after(() => setMessageOverrides({}));
+  setMessageOverrides({ en: { 'Turnout {share}': 'Opkoms {share}' } });
+  assert.ok(buildVotingDistrictCard(make()).details.includes('Opkoms 45.7%'));
+});
+
 test('numbers follow the viewer’s locale', (t) => {
   t.after(() => setLocale('en'));
   setLocale('de');
@@ -192,6 +198,19 @@ test('a station without a name or venue keeps the rest', () => {
   );
   assert.equal(card.title, 'Unnamed station');
   assert.deepEqual(card.details, ['Voting district 99999001']);
+});
+
+test('a station without a district number has no bare district line', () => {
+  const card = buildVotingStationCard(makeStation({ vd: '' }));
+  assert.deepEqual(card.details, [
+    'Community hall',
+    '1 Nowhere Road, Example Town',
+  ]);
+  assert.ok(!card.details.some((d) => d.startsWith('Voting district')));
+  const bare = buildVotingStationCard(
+    makeStation({ vd: null, venueType: '', address: '' }),
+  );
+  assert.deepEqual(bare.details, []);
 });
 
 test('cache text stays plain text: markup is shown, never interpreted', () => {

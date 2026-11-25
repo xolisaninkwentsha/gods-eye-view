@@ -4,8 +4,14 @@ import { partyStyle } from '../saElections/parties.js';
 
 /** A district's fill alpha: its winner's party colour, see-through. */
 export const FILL_ALPHA = 0.35;
-/** The elections layer's neutral grey: a tie's fill, and every no-result outline. */
+/** The elections layer's neutral grey: the outline of a tie or of a district without a result. */
 export const NEUTRAL = '#9aa4ad';
+/**
+ * The most districts the route answers with (`MAX_DISTRICTS` in
+ * `server/providers/saVotingDistricts/index.js`): reaching it, with
+ * `truncated` set, means districts were left out.
+ */
+export const DISTRICT_CAP = 3000;
 
 const STATES = new Set(['ok', 'no-data', 'too-large']);
 
@@ -92,8 +98,10 @@ function stationOf(value) {
 }
 
 /**
- * The route payload, normalised: `{state, generatedAt, truncated, districts,
- * stations}`, or null when it is malformed. Districts without an id or with a
+ * The route payload, normalised: `{state, generatedAt, truncated,
+ * districtsCapped, districts, stations}`, or null when it is malformed.
+ * `truncated` is the route's flag, set when districts or stations were cut;
+ * `districtsCapped` only when the districts were (the route sent its cap). Districts without an id or with a
  * bad ring are dropped, as are stations without a usable position; a
  * district repeated is kept once. Each station gets a `key` unique in the
  * payload, stable from one view to the next.
@@ -137,22 +145,24 @@ export function normaliseVotingDistricts(payload) {
     state: payload.state,
     generatedAt: text(payload.generatedAt) || null,
     truncated: payload.truncated === true,
+    districtsCapped:
+      payload.truncated === true && payload.districts.length >= DISTRICT_CAP,
     districts,
     stations,
   };
 }
 
 /**
- * How a district is drawn: its winner's party colour (fill and outline), the
- * neutral grey for a tie (fill and outline), and an outline only, in the
- * neutral grey, without a result (or with one that has neither a winner nor
- * a tie).
+ * How a district is drawn: its winner's party colour (fill and outline); a
+ * tie, as on the ward layer, and a district without a result (or with one
+ * that has neither a winner nor a tie) as an outline only, in the neutral
+ * grey.
  * @returns {{kind: 'party'|'tie'|'none', party: string|null, fill: string|null, outline: string}}
  */
 export function districtColor(district) {
   const result = district?.result;
   if (result?.tie)
-    return { kind: 'tie', party: null, fill: NEUTRAL, outline: NEUTRAL };
+    return { kind: 'tie', party: null, fill: null, outline: NEUTRAL };
   if (result?.winner) {
     const { short, color } = partyStyle(result.winner.party);
     return { kind: 'party', party: short, fill: color, outline: color };

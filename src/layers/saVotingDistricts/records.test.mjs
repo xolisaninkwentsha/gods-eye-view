@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  DISTRICT_CAP,
   FILL_ALPHA,
   NEUTRAL,
   closeRing,
@@ -272,6 +273,31 @@ test('truncated is true only when the route says so', () => {
   );
 });
 
+test('districts are capped only when the route cut them: 3,000 came and it says truncated', () => {
+  assert.equal(DISTRICT_CAP, 3000);
+  const many = (n) =>
+    Array.from({ length: n }, (_, i) =>
+      district(`99999${String(i).padStart(4, '0')}`, {
+        rings: [
+          [square(28 + (i % 100) / 100, -26 + Math.floor(i / 100) / 100)],
+        ],
+      }),
+    );
+  // The route cut the stations only: the districts are all there.
+  const stationsOnly = normaliseVotingDistricts(
+    payload(many(2), [], { truncated: true }),
+  );
+  assert.equal(stationsOnly.truncated, true);
+  assert.equal(stationsOnly.districtsCapped, false);
+  const capped = normaliseVotingDistricts(
+    payload(many(DISTRICT_CAP), [], { truncated: true }),
+  );
+  assert.equal(capped.districtsCapped, true);
+  // Exactly the cap, and nothing cut, is no cap.
+  const full = normaliseVotingDistricts(payload(many(DISTRICT_CAP)));
+  assert.equal(full.districtsCapped, false);
+});
+
 test('a winner fills in its party colour; the outline is the same colour', () => {
   const [known] = Object.keys(PARTY_STYLES);
   const knownColor = PARTY_STYLES[known].color;
@@ -296,7 +322,7 @@ test('a winner fills in its party colour; the outline is the same colour', () =>
   assert.equal(FILL_ALPHA, 0.35);
 });
 
-test('a tie fills in the neutral grey; no result is an outline only', () => {
+test('a tie and no result are both an outline only, in the neutral grey, as on the ward layer', () => {
   const n = normaliseVotingDistricts(
     payload([
       district('99999001', {
@@ -312,7 +338,7 @@ test('a tie fills in the neutral grey; no result is an outline only', () => {
   assert.deepEqual(districtColor(n.districts[0]), {
     kind: 'tie',
     party: null,
-    fill: NEUTRAL,
+    fill: null,
     outline: NEUTRAL,
   });
   const none = { kind: 'none', party: null, fill: null, outline: NEUTRAL };

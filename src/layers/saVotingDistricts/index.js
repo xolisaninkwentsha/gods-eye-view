@@ -53,7 +53,7 @@ const CARD_HOST_OPTIONS = Object.freeze({
 const EMPTY_TALLY = Object.freeze({ parties: [], tie: 0, none: 0 });
 
 const BLURB = msg(
-  "Each voting district takes its ward-ballot winner's party colour; a grey fill is a tie, and an outline alone means no result.",
+  "Each voting district takes its ward-ballot winner's party colour; a grey outline alone marks a tie or no result.",
 );
 
 const ringDegrees = (ring) => ring.map(([lon, lat]) => ({ lon, lat }));
@@ -104,9 +104,18 @@ export function createSaVotingDistrictsLayer({
   let _clickSubscription = null;
   /** idle, zoom-in, ok, no-data, too-large or failed. */
   let _phase = 'idle';
+  /** The route cut districts or stations (partial data). */
   let _truncated = false;
+  /** The route cut districts: the row asks to zoom in further. */
+  let _districtsCapped = false;
   let _loaded = false;
-  let _unavailable = false;
+  /**
+   * Why a start failed: 'unavailable' (the first load never arrived) or
+   * 'not-prepared' (no cache), else null. Kept through disable(), since the
+   * lifecycle asks for it only after disabling a failed start; reset by
+   * enable().
+   */
+  let _failureReason = null;
   let _lastUpdate = null;
   let _lastError = null;
   /** The box drawn from an `ok` answer; the same box again is not fetched. */
@@ -287,6 +296,7 @@ export function createSaVotingDistrictsLayer({
   function clearDrawing() {
     _heldStations = [];
     _truncated = false;
+    _districtsCapped = false;
     _loadedKey = null;
     if (_fills) {
       drawDistricts([]);
@@ -411,13 +421,14 @@ export function createSaVotingDistrictsLayer({
       if (!view) throw new Error(msg('Malformed SA voting districts'));
       _phase = view.state;
       _truncated = view.truncated;
+      _districtsCapped = view.districtsCapped;
+      _failureReason = view.state === 'no-data' ? 'not-prepared' : null;
       _generatedAt = view.generatedAt;
       _heldStations = view.stations;
       drawDistricts(view.districts);
       drawStations(height);
       _loadedKey = view.state === 'ok' ? key : null;
       _loaded = true;
-      _unavailable = false;
       _lastUpdate = Date.now();
       _lastError = null;
       if (_selected) publishSelectedCard();
@@ -432,7 +443,7 @@ export function createSaVotingDistrictsLayer({
       _phase = 'failed';
       _loadedKey = null;
       _lastError = e?.message || msg('SA voting districts unavailable');
-      if (!_loaded) _unavailable = true;
+      if (!_loaded) _failureReason = 'unavailable';
       return false;
     } finally {
       if (_request === request) _request = null;
@@ -448,11 +459,11 @@ export function createSaVotingDistrictsLayer({
     }, debounceMs);
   }
 
+  /** Forget the view (drawing, request, phase); the failure reason stays. */
   function resetView() {
     abort();
     _phase = 'idle';
     _loaded = false;
-    _unavailable = false;
     _lastError = null;
     clearDrawing();
   }
@@ -508,6 +519,7 @@ export function createSaVotingDistrictsLayer({
     enable() {
       _enabled = true;
       // What the last enablement learned is not this start's reason.
+      _failureReason = null;
       resetView();
       if (_fills) _fills.show = _lines.show = _stations.show = true;
       stopCamera();
@@ -515,6 +527,10 @@ export function createSaVotingDistrictsLayer({
         _removeMoveEnd = findCamera(_viewer)?.on('moveEnd', schedule) ?? null;
       overlayHost?.setVisible?.(LAYER_ID, true);
       installClickHandler();
+      // The view is fetched even when no update() follows (the lifecycle
+      // re-enables a layer whose disable was cancelled without one); an
+      // update() straight after clears this and fetches at once.
+      if (_fills && _viewer) schedule();
     },
 
     disable() {
@@ -555,7 +571,7 @@ export function createSaVotingDistrictsLayer({
       _phase = 'idle';
       _loadedKey = null;
       _loaded = false;
-      _unavailable = false;
+      _failureReason = null;
       _lastUpdate = null;
       _lastError = null;
     },
@@ -609,31 +625,34 @@ export function createSaVotingDistrictsLayer({
         info = t(
           'Voting district data not prepared: run node scripts/sa-voting-districts-prepare.mjs',
         );
-      else if (_phase === 'too-large' || (_phase === 'ok' && _truncated))
+      else if (_phase === 'too-large' || (_phase === 'ok' && _districtsCapped))
         info = t('Too many voting districts here; zoom in further');
       else if (_phase === 'failed') info = t('SA voting districts unavailable');
       return {
         chips: [],
         legend,
-        // Visible on the row, not hover-only.
-        ...(info ? { info } : {}),
+        // Visible on the row, not hover-only. A layer that is off says
+        // nothing: its failure reason waits for enableFailureMessage().
+        ...(info && _enabled ? { info } : {}),
       };
     },
 
     /**
-     * Why a start failed, for the person. The route answers 200 when the
-     * cache is missing, so the first update succeeds and draws nothing; if
-     * the lifecycle still disables the layer, the missing cache is the
-     * reason to give. Otherwise only a first load that never arrived is
-     * "unavailable"; null when the data loaded (or nothing was asked yet).
+     * Why a start failed, for the person, asked for after the lifecycle has
+     * disabled the layer. The route answers 200 when the cache is missing,
+     * so the first update succeeds and draws nothing; if the start still
+     * fails, the missing cache is the reason to give. Otherwise only a first
+     * load that never arrived is "unavailable"; null when the data loaded
+     * (or nothing was asked yet).
      * @returns {?string}
      */
     enableFailureMessage() {
-      if (_phase === 'no-data')
+      if (_failureReason === 'not-prepared')
         return t(
           'Voting district data not prepared: run node scripts/sa-voting-districts-prepare.mjs',
         );
-      if (_unavailable) return t('SA voting districts unavailable');
+      if (_failureReason === 'unavailable')
+        return t('SA voting districts unavailable');
       return null;
     },
 

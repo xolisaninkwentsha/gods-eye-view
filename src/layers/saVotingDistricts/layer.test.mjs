@@ -5,7 +5,7 @@ import {
   STATION_MAX_ALTITUDE_M,
   createSaVotingDistrictsLayer,
 } from './index.js';
-import { NEUTRAL } from './records.js';
+import { DISTRICT_CAP, NEUTRAL } from './records.js';
 import { fakeInputUnderLabel } from '../../input/testDoubles.mjs';
 import { createStubRenderer } from '../../render/stub/index.js';
 import { bindRenderer } from '../../render/rendererOf.js';
@@ -76,6 +76,13 @@ const UNAVAILABLE = 'SA voting districts unavailable';
 
 test.beforeEach((t) => {
   t.mock.method(console, 'log', () => {});
+});
+
+// enable() schedules a fetch: every layer a test makes is destroyed after it,
+// so none outlives its test.
+const made = [];
+test.afterEach(() => {
+  for (const layer of made.splice(0)) layer.destroy();
 });
 
 /** A source answering every view with `value` (a function of the call, or a value), recording calls. */
@@ -179,6 +186,7 @@ function harness(
       clickCard: (event) => clickCard(event),
     },
   });
+  made.push(layer);
   layer.init(viewer);
   if (enable) layer.enable(viewer);
   const fills = () => liveSet(draw, ':fills');
@@ -228,10 +236,11 @@ test('one ground fill set, one draped outline set over it, and one GPU station i
     assert.equal(set.spec.clampTo, 'both');
     assert.equal(set.show, false, 'hidden until enabled');
   }
-  // Over the ward and council sets (ground order 0), whichever layer drew
-  // first, and the outlines over their own fills.
-  assert.ok(fills.spec.groundOrder >= 1, 'fills draw over the wards');
-  assert.ok(lines.spec.groundOrder >= fills.spec.groundOrder);
+  // Over the ward and council sets (ground order 0) and the SA district
+  // outlines (1), whichever layer drew first, and the outlines over their
+  // own fills.
+  assert.equal(fills.spec.groundOrder, 2, 'fills draw over the wards');
+  assert.equal(lines.spec.groundOrder, 3, 'outlines over the fills');
   // recede puts the set on the GPU icon path (budgeted ground sampling).
   assert.deepEqual(stations.spec.recede, {});
   assert.equal(stations.spec.horizonCull, true);
@@ -362,7 +371,7 @@ test('a party with no table entry fills in the other colour', async () => {
   );
 });
 
-test('a tie fills in the neutral grey; a district without a result is an outline only', async () => {
+test('a tie and a district without a result are both outlines only, in the neutral grey, as on the ward layer', async () => {
   const h = harness(
     sourceOf(
       payload([
@@ -375,9 +384,10 @@ test('a tie fills in the neutral grey; a district without a result is an outline
     ),
   );
   await h.layer.update();
-  assert.deepEqual(
-    h.fills().items.get('sa-vd:99999001:0').fill,
-    hexColor(NEUTRAL, 0.35),
+  assert.equal(
+    h.fills().items.has('sa-vd:99999001:0'),
+    false,
+    'a tie: no fill',
   );
   assert.equal(h.fills().items.has('sa-vd:99999002:0'), false, 'no fill');
   assert.deepEqual(
@@ -732,14 +742,29 @@ test('too-large draws nothing and asks to zoom in further', async () => {
   assert.equal(h.layer.enableFailureMessage(), null);
 });
 
-test('a truncated view draws what came and asks to zoom in further', async () => {
+test('districts cut at the route’s cap draw what came and ask to zoom in further', async () => {
+  const many = Array.from({ length: DISTRICT_CAP }, (_, i) =>
+    district(`99999${String(i).padStart(4, '0')}`, {
+      rings: [
+        [square(28 + (i % 100) / 100, -26.3 + Math.floor(i / 100) / 100)],
+      ],
+    }),
+  );
+  const h = harness(sourceOf(payload(many, [], { truncated: true })));
+  await h.layer.update();
+  assert.equal(h.fills().items.size, DISTRICT_CAP);
+  assert.equal(h.layer.getRowControls().info, TOO_MANY);
+  assert.equal(h.layer.getStats().partial, true);
+});
+
+test('stations cut alone (the districts are all there) are no reason to zoom in', async () => {
   const h = harness(
     sourceOf(payload([district('99999001')], [], { truncated: true })),
   );
   await h.layer.update();
   assert.equal(h.fills().items.size, 1);
-  assert.equal(h.layer.getRowControls().info, TOO_MANY);
-  assert.equal(h.layer.getStats().partial, true);
+  assert.equal(h.layer.getRowControls().info, undefined);
+  assert.equal(h.layer.getStats().partial, true, 'still partial data');
 });
 
 test('a first load that fails is the start failure, never the raw error text', async (t) => {
@@ -758,6 +783,32 @@ test('a first load that fails is the start failure, never the raw error text', a
   assert.equal(h.layer.enableFailureMessage(), null);
   assert.equal(h.layer.getRowControls().info, undefined);
   assert.equal(h.layer.getStats().error, null);
+});
+
+test('a failed start keeps its reason through disable, as the lifecycle asks for it after disabling', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const h = harness(sourceOf(new Error('SA voting districts HTTP 500')));
+  assert.equal(await h.layer.update(), false);
+  // finishFailedEnable awaits disable() before visibility-failed asks.
+  h.layer.disable();
+  assert.equal(h.layer.enableFailureMessage(), UNAVAILABLE);
+  assert.equal(
+    h.layer.getRowControls().info,
+    undefined,
+    'no row line while off',
+  );
+  // The next start is a fresh start.
+  h.layer.enable();
+  assert.equal(h.layer.enableFailureMessage(), null);
+});
+
+test('a missing cache keeps the prepare-script reason through disable', async () => {
+  const h = harness(sourceOf(payload([], [], { state: 'no-data' })));
+  assert.equal(await h.layer.update(), true);
+  h.layer.disable();
+  assert.equal(h.layer.enableFailureMessage(), NOT_PREPARED);
+  h.layer.enable();
+  assert.equal(h.layer.enableFailureMessage(), null);
 });
 
 test('a later failure keeps what is drawn and says the data is unavailable on the row only', async (t) => {
@@ -894,15 +945,42 @@ test('disable stops listening, cancels a pending refresh, clears the sets and th
   assert.equal(h.layer.getRowControls().info, undefined);
 });
 
-test('enable after disable fetches the view again', async () => {
+test('enable after disable fetches the view again and listens to the camera again', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const source = sourceOf(payload([district('99999001')]));
   const h = harness(source);
   await h.layer.update();
   h.layer.disable();
   h.layer.enable();
+  assert.equal(h.cam.listenerCount('moveEnd'), 1);
   assert.equal(await h.layer.update(), true);
   assert.equal(source.calls.length, 2);
   assert.equal(h.fills().items.size, 1);
+  h.move({ lon: 28.2 });
+  t.mock.timers.tick(DEBOUNCE_MS);
+  await flush();
+  assert.equal(source.calls.length, 3, 'one more fetch for the move');
+});
+
+test('enable alone (after a cancelled disable) fetches the view once the debounce passes', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const source = sourceOf(payload([district('99999001')]));
+  const h = harness(source);
+  assert.equal(source.calls.length, 0);
+  t.mock.timers.tick(DEBOUNCE_MS);
+  await flush();
+  assert.equal(source.calls.length, 1);
+  assert.equal(h.fills().items.size, 1);
+});
+
+test('the lifecycle’s update straight after enable wins over the fetch enable scheduled', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const source = sourceOf(payload([district('99999001')]));
+  const h = harness(source);
+  await h.layer.update();
+  t.mock.timers.tick(DEBOUNCE_MS);
+  await flush();
+  assert.equal(source.calls.length, 1);
 });
 
 test('disable during a request aborts it, and its answer draws nothing', async () => {
