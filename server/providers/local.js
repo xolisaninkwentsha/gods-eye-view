@@ -38,6 +38,7 @@ import { saQuakesProxy } from './saQuakes.js';
 import { saGovernanceProxy } from './saGovernance/index.js';
 import { saNewsProxy } from './saNews/index.js';
 import { saFacilitiesProxy } from './saFacilities/index.js';
+import { saAirQualityProxy } from './saAirQuality/index.js';
 import { newsProxy } from './news.js';
 import { inaturalistProxy } from './inaturalist/observations.js';
 import { acartiaProxy } from './acartia.js';
@@ -104,6 +105,7 @@ function localProviderPlugins({
     saGovernanceProxy(),
     saNewsProxy(),
     saFacilitiesProxy(),
+    saAirQualityProxy(),
     newsProxy(),
     inaturalistProxy(),
     acartiaProxy(),
