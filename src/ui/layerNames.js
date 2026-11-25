@@ -46,6 +46,7 @@ export const LAYER_NAME_KEYS = Object.freeze({
   'sa-health-facilities': msg('SA health facilities'),
   'sa-schools': msg('SA schools (Giga)'),
   'sa-population': msg('SA population (Kontur 2023)'),
+  'sa-air-quality': msg('SA air quality (OpenAQ)'),
   'wildlife-sightings': msg('Wildlife Sightings'),
   's2-ghostmaps': msg('S2 GhostMaps'),
   news: msg('News'),

@@ -500,3 +500,12 @@ test('the South African population credit names Kontur and links HDX', () => {
     'https://data.humdata.org/dataset/kontur-population-south-africa',
   ]);
 });
+
+test('the South African air quality credit names OpenAQ and links only openaq.org', () => {
+  const credit = DATA_CREDITS.find((entry) => entry.key === 'za-air');
+  assert.ok(credit, 'the layer must be credited');
+  assert.match(credit.html, /Air quality data from /);
+  assert.match(credit.html, />OpenAQ<\/a> and its providers/);
+  const hrefs = [...credit.html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(hrefs, ['https://openaq.org/']);
+});

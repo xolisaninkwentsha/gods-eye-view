@@ -156,6 +156,10 @@ export const DATA_CREDITS = [
     html: '<a href="https://data.humdata.org/dataset/kontur-population-south-africa" target="_blank" rel="noopener">Kontur Population: South Africa (2023-11-01)</a>, CC BY 4.0',
   },
   {
+    key: 'za-air',
+    html: 'Air quality data from <a href="https://openaq.org/" target="_blank" rel="noopener">OpenAQ</a> and its providers',
+  },
+  {
     key: 'opensky',
     html:
       'Flights: OpenSky Network — Schäfer et al., ' +
