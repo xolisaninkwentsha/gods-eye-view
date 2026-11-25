@@ -4707,12 +4707,13 @@
   "{n} registered voters": "Elettori iscritti: {n}",
   "IEC 2026 results · boundaries via SA-Maps": "Risultati IEC 2026 · confini tramite SA-Maps",
   "Voting district {vd}": "Sezione elettorale {vd}",
-  "Each voting district takes its ward-ballot winner's party colour; a grey outline alone marks a tie or no result.": "Ogni sezione elettorale prende il colore del partito vincitore nel voto di collegio; un contorno grigio senza riempimento indica parità o nessun risultato.",
+  "Each voting district takes its ward-ballot winner's party colour; a grey outline alone marks a tie or no result.": "Ogni sezione elettorale prende il colore del partito che vi ha vinto il voto di collegio; un contorno grigio senza riempimento indica parità o nessun risultato.",
   "Malformed SA voting districts": "Dati sulle sezioni elettorali del Sudafrica non validi",
   "SA voting districts unavailable": "Dati sulle sezioni elettorali del Sudafrica non disponibili",
   "No result": "Nessun risultato",
   "Zoom in to see voting districts": "Ingrandisci per vedere le sezioni elettorali",
   "Voting district data not prepared: run node scripts/sa-voting-districts-prepare.mjs": "Dati delle sezioni elettorali non preparati: esegui node scripts/sa-voting-districts-prepare.mjs",
   "Too many voting districts here; zoom in further": "Troppe sezioni elettorali qui; ingrandisci ancora",
-  "SA voting districts 2026": "Sezioni elettorali del Sudafrica 2026"
+  "SA voting districts 2026": "Sezioni elettorali del Sudafrica 2026",
+  "voting station|Unnamed station": "Seggio senza nome"
 }

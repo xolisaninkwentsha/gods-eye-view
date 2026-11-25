@@ -5032,5 +5032,6 @@
   "Zoom in to see voting districts": "قرّب الخريطة لرؤية مناطق الاقتراع",
   "Voting district data not prepared: run node scripts/sa-voting-districts-prepare.mjs": "بيانات مناطق الاقتراع غير مُعدّة: شغّل node scripts/sa-voting-districts-prepare.mjs",
   "Too many voting districts here; zoom in further": "مناطق الاقتراع هنا كثيرة جدًا؛ قرّب الخريطة أكثر",
-  "SA voting districts 2026": "مناطق الاقتراع في جنوب أفريقيا 2026"
+  "SA voting districts 2026": "مناطق الاقتراع في جنوب أفريقيا 2026",
+  "voting station|Unnamed station": "مركز اقتراع بلا اسم"
 }

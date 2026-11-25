@@ -4502,5 +4502,6 @@
   "Zoom in to see voting districts": "ズームインすると投票区が表示されます",
   "Voting district data not prepared: run node scripts/sa-voting-districts-prepare.mjs": "投票区データが準備されていません。node scripts/sa-voting-districts-prepare.mjsを実行してください",
   "Too many voting districts here; zoom in further": "この範囲は投票区が多すぎます。さらにズームインしてください",
-  "SA voting districts 2026": "南アフリカ投票区 2026"
+  "SA voting districts 2026": "南アフリカ投票区 2026",
+  "voting station|Unnamed station": "名称不明の投票所"
 }

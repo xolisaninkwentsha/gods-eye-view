@@ -91,7 +91,7 @@ export function buildVotingStationCard(station) {
   if (station.vd) details.push(t('Voting district {vd}', { vd: station.vd }));
   return entry(
     `sa-voting-station-card:${station.key}`,
-    station.name || t('Unnamed station'),
+    station.name || t('Unnamed station', { context: 'voting station' }),
     details,
     NEUTRAL,
   );

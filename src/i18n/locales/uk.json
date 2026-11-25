@@ -4820,5 +4820,6 @@
   "Zoom in to see voting districts": "Наблизьте карту, щоб побачити виборчі дільниці",
   "Voting district data not prepared: run node scripts/sa-voting-districts-prepare.mjs": "Дані виборчих дільниць не підготовлено: виконайте node scripts/sa-voting-districts-prepare.mjs",
   "Too many voting districts here; zoom in further": "Тут забагато виборчих дільниць; наблизьте карту ще",
-  "SA voting districts 2026": "Виборчі дільниці ПАР 2026"
+  "SA voting districts 2026": "Виборчі дільниці ПАР 2026",
+  "voting station|Unnamed station": "Приміщення для голосування без назви"
 }

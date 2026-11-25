@@ -4502,5 +4502,6 @@
   "Zoom in to see voting districts": "放大地圖以查看投票區",
   "Voting district data not prepared: run node scripts/sa-voting-districts-prepare.mjs": "投票區數據未準備：請運行 node scripts/sa-voting-districts-prepare.mjs",
   "Too many voting districts here; zoom in further": "此處投票區過多，請進一步放大",
-  "SA voting districts 2026": "南非投票區 2026"
+  "SA voting districts 2026": "南非投票區 2026",
+  "voting station|Unnamed station": "未命名投票站"
 }

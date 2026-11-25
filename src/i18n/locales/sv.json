@@ -4601,12 +4601,13 @@
   "{n} registered voters": "Registrerade väljare: {n}",
   "IEC 2026 results · boundaries via SA-Maps": "IEC-resultat 2026 · gränser via SA-Maps",
   "Voting district {vd}": "Valdistrikt {vd}",
-  "Each voting district takes its ward-ballot winner's party colour; a grey outline alone marks a tie or no result.": "Varje valdistrikt får partifärgen för vinnaren i valkretsvalet; en grå kontur utan fyllning betyder lika röster eller inget resultat.",
+  "Each voting district takes its ward-ballot winner's party colour; a grey outline alone marks a tie or no result.": "Varje valdistrikt får färgen för det parti som fick flest röster där i valkretsvalet; en grå kontur utan fyllning betyder lika röster eller inget resultat.",
   "Malformed SA voting districts": "Felformaterade valdistriktsdata för Sydafrika",
   "SA voting districts unavailable": "Valdistriktsdata för Sydafrika är inte tillgängliga",
   "No result": "Inget resultat",
   "Zoom in to see voting districts": "Zooma in för att se valdistrikt",
   "Voting district data not prepared: run node scripts/sa-voting-districts-prepare.mjs": "Valdistriktsdata har inte förberetts: kör node scripts/sa-voting-districts-prepare.mjs",
   "Too many voting districts here; zoom in further": "För många valdistrikt här; zooma in mer",
-  "SA voting districts 2026": "Sydafrikas valdistrikt 2026"
+  "SA voting districts 2026": "Sydafrikas valdistrikt 2026",
+  "voting station|Unnamed station": "Namnlös vallokal"
 }

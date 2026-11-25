@@ -4714,5 +4714,6 @@
   "Zoom in to see voting districts": "התקרב כדי לראות אזורי קלפי",
   "Voting district data not prepared: run node scripts/sa-voting-districts-prepare.mjs": "נתוני אזורי הקלפי לא הוכנו: הרץ node scripts/sa-voting-districts-prepare.mjs",
   "Too many voting districts here; zoom in further": "יותר מדי אזורי קלפי כאן; התקרב עוד",
-  "SA voting districts 2026": "אזורי קלפי בדרום אפריקה 2026"
+  "SA voting districts 2026": "אזורי קלפי בדרום אפריקה 2026",
+  "voting station|Unnamed station": "קלפי ללא שם"
 }
