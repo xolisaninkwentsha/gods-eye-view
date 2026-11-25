@@ -57,7 +57,8 @@
     "{kind} {name}",
     "{speed} {direction}",
     "3D",
-    "Section 139"
+    "Section 139",
+    "PM2.5 {value} {units} · {category}"
   ],
   "de": [
     "1090 MHz",
@@ -303,7 +304,8 @@
     "{seconds} s",
     "Mode",
     "Section 139",
-    "Internet: {state}"
+    "Internet: {state}",
+    "PM2.5 {value} {units} · {category}"
   ],
   "es": [
     "1 min/s",
@@ -502,7 +504,8 @@
     "{seconds} s",
     "Section 139",
     "Internet: {state}",
-    "health facility|Hospital"
+    "health facility|Hospital",
+    "PM2.5 {value} {units} · {category}"
   ],
   "fr": [
     "1 min/s",
@@ -767,7 +770,8 @@
     "Audit",
     "Audit {year} · Treasury Municipal Money",
     "Violence",
-    "OpenStreetMap via healthsites.io"
+    "OpenStreetMap via healthsites.io",
+    "PM2.5 {value} {units} · {category}"
   ],
   "it": [
     "1 min/s",
@@ -1003,7 +1007,8 @@
     "KT",
     "{seconds} s",
     "Section 139",
-    "Internet: {state}"
+    "Internet: {state}",
+    "PM2.5 {value} {units} · {category}"
   ],
   "ja": [
     "1090 MHz",
@@ -1088,7 +1093,8 @@
     "{n} mm",
     "3D",
     "KT",
-    "Section 139"
+    "Section 139",
+    "PM2.5 {value} {units} · {category}"
   ],
   "pt": [
     "1 min/s",
@@ -1288,7 +1294,8 @@
     "Section 139",
     "OpenStreetMap via healthsites.io",
     "Internet: {state}",
-    "health facility|Hospital"
+    "health facility|Hospital",
+    "PM2.5 {value} {units} · {category}"
   ],
   "ru": [
     "1900–1945",
@@ -1334,7 +1341,8 @@
     "{n}%",
     "{kind} {name}",
     "3D",
-    "Section 139"
+    "Section 139",
+    "PM2.5 {value} {units} · {category}"
   ],
   "sv": [
     "Orange",
@@ -1531,7 +1539,9 @@
     "{seconds} s",
     "Section 139",
     "OpenStreetMap via healthsites.io",
-    "Internet: {state}"
+    "Internet: {state}",
+    "PM2.5 {value} {units} · {category}",
+    "Data via OpenAQ"
   ],
   "uk": [
     "1900–1945",
@@ -1571,7 +1581,8 @@
     "{n}%",
     "{kind} {name}",
     "3D",
-    "Section 139"
+    "Section 139",
+    "PM2.5 {value} {units} · {category}"
   ],
   "zh-CN": [
     "1090 MHz",
@@ -1657,7 +1668,8 @@
     "{n}%",
     "{n} hPa",
     "3D",
-    "Section 139"
+    "Section 139",
+    "PM2.5 {value} {units} · {category}"
   ],
   "zh-Hant": [
     "1090 MHz",
@@ -1743,7 +1755,8 @@
     "{n}%",
     "{n} hPa",
     "3D",
-    "Section 139"
+    "Section 139",
+    "PM2.5 {value} {units} · {category}"
   ],
   "he": [
     "{speed} kn",
@@ -1861,6 +1874,7 @@
     "{kind} {name}",
     "3D",
     "KT",
-    "Section 139"
+    "Section 139",
+    "PM2.5 {value} {units} · {category}"
   ]
 }
