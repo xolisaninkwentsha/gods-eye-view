@@ -7,6 +7,8 @@ import { bindRenderer } from '../../render/rendererOf.js';
 import { fromDegrees, positionToEcef } from '../../geo/ellipsoid.js';
 import { setMessageOverrides } from '../../i18n/index.js';
 import { bindFakeDraw } from '../../testSupport/fakeDrawPort.mjs';
+import { KEY_SETUP_KEYS } from '../../keySetupCore.mjs';
+import { layerFeedState } from '../../data/feedState.js';
 
 const NOW = Date.parse('2026-11-25T12:00:00.000Z');
 const minutesAgo = (m) => new Date(NOW - m * 60000).toISOString();
@@ -537,6 +539,70 @@ test('enableFailureMessage: null before and after a good load, the key reasons w
     null,
     'a rate limit is no start failure',
   );
+});
+
+test('a key added while the layer was off, then a start the server cannot answer, reads as unavailable', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  let next = payload([], { state: 'key-required', stale: false });
+  const h = harness({
+    getSnapshot: async () => {
+      if (next instanceof Error) throw next;
+      return next;
+    },
+  });
+  assert.equal(await h.layer.update(), true);
+  assert.equal(
+    h.layer.enableFailureMessage(),
+    'OpenAQ key required: add OPENAQ_API_KEY',
+  );
+  h.layer.disable();
+  // The key is added; the server restarts, so the next start cannot reach it.
+  next = new TypeError('fetch failed');
+  h.layer.enable();
+  assert.equal(await h.layer.update(), false);
+  assert.equal(h.layer.enableFailureMessage(), 'SA air quality unavailable');
+  assert.equal(h.layer.getRowControls().info, 'SA air quality unavailable');
+  assert.equal(h.layer.getStats().keyRequired, false);
+});
+
+test('the layer names the OpenAQ key; a missing or refused key is keyRequired, never a degraded feed', async () => {
+  let next = payload([station('a', 12)]);
+  const h = harness({ getSnapshot: async () => next });
+  assert.equal(h.layer.requiresKeyId, 'openaq');
+  assert.ok(
+    KEY_SETUP_KEYS.some((entry) => entry.id === 'openaq'),
+    'the declared id is in the key registry',
+  );
+  await h.layer.update();
+  assert.equal(h.layer.getStats().keyRequired, false);
+  for (const state of ['key-required', 'key-rejected']) {
+    next = payload([], { state, stale: false });
+    assert.equal(await h.layer.update(), true);
+    const stats = h.layer.getStats();
+    assert.equal(stats.keyRequired, true, state);
+    assert.equal(stats.error, null, state);
+    assert.equal(layerFeedState(stats), 'nominal', state);
+  }
+  next = payload([station('a', 12)]);
+  await h.layer.update();
+  assert.equal(h.layer.getStats().keyRequired, false);
+});
+
+test('stats are stale only while stations from before a failed sweep are held', async () => {
+  const held = harness(
+    sourceOf(payload([station('a', 12)], { state: 'failed', stale: true })),
+  );
+  await held.layer.update();
+  assert.equal(held.layer.getStats().stale, true);
+  assert.equal(layerFeedState(held.layer.getStats()), 'stale');
+  const empty = harness(
+    sourceOf(payload([], { state: 'rate-limited', stale: true })),
+  );
+  await empty.layer.update();
+  assert.equal(empty.layer.getStats().stale, false);
+  const fresh = harness(sourceOf(payload([station('a', 12)])));
+  await fresh.layer.update();
+  assert.equal(fresh.layer.getStats().stale, false);
 });
 
 test('a first load that fails names the layer for the start-failure toast', async (t) => {

@@ -13,6 +13,7 @@ import { KEY_SETUP_KEYS } from '../keySetupCore.mjs';
 import { createFirmsState } from '../layers/firms/state.js';
 import { createModel } from '../layers/firms/model.js';
 import { createQueries } from '../layers/firms/queries.js';
+import { createSaAirQualityLayer } from '../layers/saAirQuality/index.js';
 
 /** The fire layer's query half, with the scene services it never calls stubbed. */
 function firmsQueries() {
@@ -70,6 +71,17 @@ test('the guidance names the environment variable and where to set it', () => {
   });
   assert.match(text, /FIRMS_MAP_KEY/);
   assert.match(text, /Provider Settings/);
+});
+
+test('the SA air quality row names OPENAQ_API_KEY while its key is missing or refused', () => {
+  const layer = createSaAirQualityLayer({
+    source: { getSnapshot: async () => ({}) },
+  });
+  const text = layerKeyRequirementTooltip({
+    requiresKeyId: layer.requiresKeyId,
+    stats: { keyRequired: true },
+  });
+  assert.match(text, /OPENAQ_API_KEY/);
 });
 
 test('guidance appears only for a key that is actually missing and actually named', () => {

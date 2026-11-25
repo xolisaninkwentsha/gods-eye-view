@@ -400,6 +400,7 @@ test('OpenAQ is a free, server-only key that Provider Settings accepts', () => {
   assert.deepEqual([...entry.envVars], ['OPENAQ_API_KEY']);
   assert.equal(entry.tier, 'free');
   assert.equal(entry.getUrl, 'https://explore.openaq.org/register');
+  assert.ok(!entry.clientExposed, 'the key never reaches the browser');
   assert.ok(knownKeySetupEnvVars().has('OPENAQ_API_KEY'));
   const verdict = validateKeySetupUpdates({ OPENAQ_API_KEY: 'invented-openaq-key' });
   assert.equal(verdict.ok, true);

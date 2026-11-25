@@ -147,8 +147,11 @@ function normaliseLicences(licenses) {
     if (!isObject(licence) || out.length >= MAX_LICENCES) continue;
     const name = text(licence.name);
     const attribution = text(licence.attribution?.name);
-    const link = text(licence.attribution?.url, URL_CAP);
-    const url = /^https:\/\/\S+$/i.test(link) ? link : '';
+    // The whole URL is checked, then kept or dropped: cut short, it is a
+    // broken link.
+    const link = text(licence.attribution?.url, Infinity);
+    const url =
+      link.length <= URL_CAP && /^https:\/\/\S+$/i.test(link) ? link : '';
     if (name || attribution || url) out.push({ name, attribution, url });
   }
   return out;

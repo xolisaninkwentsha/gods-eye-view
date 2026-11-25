@@ -193,6 +193,9 @@ export function createSaAirQualityLayer({
     name: 'SA air quality (OpenAQ)',
     icon: '🌫',
     source: 'OpenAQ',
+    // The key registry id: the panel names OPENAQ_API_KEY while getStats()
+    // reports keyRequired.
+    requiresKeyId: 'openaq',
     // The server sweeps hourly, but answers `loading` while its first sweep
     // runs; two minutes picks that up promptly and re-ages the colours (a
     // PM2.5 reading stops colouring its dot after 3 h).
@@ -220,6 +223,13 @@ export function createSaAirQualityLayer({
 
     enable() {
       _enabled = true;
+      // What the last enablement learned (a missing key, a first load) is not
+      // this start's reason: a key added while the layer was off, then a
+      // failed first update, must read as unavailable, not "key required".
+      _state = 'ok';
+      _loaded = false;
+      _unavailable = false;
+      _lastError = null;
       if (_dots) _dots.show = true;
       overlayHost?.setVisible?.(LAYER_ID, true);
       installClickHandler();
@@ -374,8 +384,19 @@ export function createSaAirQualityLayer({
       return null;
     },
 
+    /**
+     * A missing or refused key is `keyRequired` with `error` null: the panel
+     * then shows key guidance, not a degraded feed. `stale` only while
+     * stations from before the failure are held.
+     */
     getStats() {
-      return { count: _count, lastUpdate: _lastUpdate, error: _lastError };
+      return {
+        count: _count,
+        lastUpdate: _lastUpdate,
+        error: _lastError,
+        keyRequired: _state === 'key-required' || _state === 'key-rejected',
+        stale: _stale && _count > 0,
+      };
     },
   };
   return layer;

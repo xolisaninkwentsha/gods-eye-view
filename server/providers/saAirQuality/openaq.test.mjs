@@ -270,6 +270,33 @@ test('normaliseLocations caps strings, strips control characters and keeps only 
   assert.equal(loc.licences[2].url, '');
 });
 
+test('a licence link over 200 characters is dropped whole, never cut into a broken link', () => {
+  const link = (length) => {
+    const base = 'https://example.invalid/';
+    return base + 'l'.repeat(length - base.length);
+  };
+  const urlOf = (url) =>
+    normaliseLocations(
+      [
+        {
+          results: [
+            location({
+              licenses: [
+                { name: 'CC BY 4.0', attribution: { name: 'Example', url } },
+              ],
+            }),
+          ],
+        },
+      ],
+      NOW,
+    )[0].licences[0].url;
+  assert.equal(urlOf(link(200)), link(200));
+  assert.equal(urlOf(link(201)), '');
+  assert.equal(urlOf(link(5000)), '');
+  // Checked as a whole: an https start does not save what follows.
+  assert.equal(urlOf(`https://example.invalid/a b`), '');
+});
+
 test('normaliseLocations merges pages and keeps one entry per id', () => {
   const kept = normaliseLocations(
     [
