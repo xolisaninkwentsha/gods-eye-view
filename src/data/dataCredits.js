@@ -160,6 +160,12 @@ export const DATA_CREDITS = [
     html: 'Air quality data from <a href="https://openaq.org/" target="_blank" rel="noopener">OpenAQ</a> and its providers',
   },
   {
+    key: 'za-voting-districts',
+    html:
+      'Voting districts from <a href="https://github.com/j-norwood-young/SA-Maps" target="_blank" rel="noopener">SA-Maps</a> (sourced from the IEC); ' +
+      'results from the <a href="https://results.elections.org.za/" target="_blank" rel="noopener">IEC</a>. Personal use only.',
+  },
+  {
     key: 'opensky',
     html:
       'Flights: OpenSky Network — Schäfer et al., ' +

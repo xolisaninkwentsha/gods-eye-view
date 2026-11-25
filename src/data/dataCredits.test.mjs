@@ -509,3 +509,20 @@ test('the South African air quality credit names OpenAQ and links only openaq.or
   const hrefs = [...credit.html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(hrefs, ['https://openaq.org/']);
 });
+
+test('the South African voting districts credit names SA-Maps and the IEC, for personal use', () => {
+  const credit = DATA_CREDITS.find(
+    (entry) => entry.key === 'za-voting-districts',
+  );
+  assert.ok(credit, 'the layer must be credited');
+  const text = credit.html.replace(/<[^>]+>/g, '');
+  assert.equal(
+    text,
+    'Voting districts from SA-Maps (sourced from the IEC); results from the IEC. Personal use only.',
+  );
+  const hrefs = [...credit.html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(hrefs, [
+    'https://github.com/j-norwood-young/SA-Maps',
+    'https://results.elections.org.za/',
+  ]);
+});

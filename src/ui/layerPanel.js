@@ -87,6 +87,7 @@ const PANEL_GROUPS = [
       'sa-schools',
       'sa-population',
       'sa-air-quality',
+      'sa-voting-districts',
     ],
   },
   {

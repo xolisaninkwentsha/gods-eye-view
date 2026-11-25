@@ -31,6 +31,7 @@ import { createSaQuakesSource } from '../layers/saQuakes/source.js';
 import { createSaNewsSource } from '../layers/saNews/source.js';
 import { createSaFacilitiesSource } from '../layers/saFacilities/source.js';
 import { createSaAirQualitySource } from '../layers/saAirQuality/source.js';
+import { createSaVotingDistrictsSource } from '../layers/saVotingDistricts/source.js';
 import { createReferenceSources } from '../sources/reference.js';
 export { createReferenceSources as createStandaloneReferenceSources } from '../sources/reference.js';
 
@@ -90,6 +91,8 @@ export function createStandaloneLayerSources(
     'sa-schools': createSaFacilitiesSource({ set: 'schools' }),
     // Same-origin /api/sa-air-quality, served by the local server.
     'sa-air-quality': createSaAirQualitySource(),
+    // Same-origin /api/sa-voting-districts?bbox=…, served by the local server.
+    'sa-voting-districts': createSaVotingDistrictsSource(),
     wind: createWindSource(),
     weather: createWeatherSource(),
     cyclones: createCycloneSource(),

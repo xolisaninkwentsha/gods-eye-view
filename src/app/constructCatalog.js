@@ -42,6 +42,7 @@ import { createApplicationSaQuakes } from './layers/saQuakes.js';
 import { createApplicationSaNews } from './layers/saNews.js';
 import { createApplicationSaFacilities } from './layers/saFacilities.js';
 import { createApplicationSaAirQuality } from './layers/saAirQuality.js';
+import { createApplicationSaVotingDistricts } from './layers/saVotingDistricts.js';
 import { createApplicationSaPopulation } from './layers/saPopulation.js';
 import { createApplicationNews } from './layers/news.js';
 import { createApplicationWildlifeSightings } from './layers/wildlifeSightings.js';
@@ -74,6 +75,7 @@ export const LOCAL_ONLY_LAYER_METADATA = Object.freeze([
   Object.freeze({ id: 'sa-schools', disposition: 'local-only' }),
   Object.freeze({ id: 'sa-population', disposition: 'local-only' }),
   Object.freeze({ id: 'sa-air-quality', disposition: 'local-only' }),
+  Object.freeze({ id: 'sa-voting-districts', disposition: 'local-only' }),
 ]);
 
 /** Serialization metadata for every layer the application catalog constructs. */
@@ -210,6 +212,9 @@ export function createApplicationCatalog({
         createApplicationSaPopulation(),
         createApplicationSaAirQuality({
           source: sources['sa-air-quality'],
+        }),
+        createApplicationSaVotingDistricts({
+          source: sources['sa-voting-districts'],
         }),
         // Ages, the window and the counts read the world clock: a host that
         // follows it for the layer shows the news at the time on the timeline.
