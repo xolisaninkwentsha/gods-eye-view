@@ -101,10 +101,10 @@ function stationOf(value) {
  * The route payload, normalised: `{state, generatedAt, truncated,
  * districtsCapped, districts, stations}`, or null when it is malformed.
  * `truncated` is the route's flag, set when districts or stations were cut;
- * `districtsCapped` only when the districts were (the route sent its cap). Districts without an id or with a
- * bad ring are dropped, as are stations without a usable position; a
- * district repeated is kept once. Each station gets a `key` unique in the
- * payload, stable from one view to the next.
+ * `districtsCapped` only when the districts were (the route sent its cap).
+ * Districts without an id or with a bad ring are dropped, as are stations
+ * without a usable position; a district repeated is kept once. Each station
+ * gets a `key` unique in the payload, stable from one view to the next.
  */
 export function normaliseVotingDistricts(payload) {
   if (!payload || typeof payload !== 'object') return null;
