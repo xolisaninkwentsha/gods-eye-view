@@ -1769,6 +1769,7 @@
   "docs/SOUTH_AFRICA_NEWS.md",
   "docs/SOUTH_AFRICA_DATASETS.md",
   "docs/SOUTH_AFRICA_AIR_QUALITY.md",
+  "docs/SOUTH_AFRICA_VOTING_DISTRICTS.md",
   "src/library/zaEntries.test.mjs",
   "server/providers/saFacilities/hdx.js",
   "server/providers/saFacilities/hdx.test.mjs",
