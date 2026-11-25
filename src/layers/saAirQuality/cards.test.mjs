@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildSaAirQualityCard, httpsUrl } from './cards.js';
 import { normaliseAirQuality } from './records.js';
-import { setMessageOverrides } from '../../i18n/index.js';
+import { setLocale, setMessageOverrides } from '../../i18n/index.js';
 
 const NOW = Date.parse('2026-11-25T12:00:00.000Z');
 const minutesAgo = (m) => new Date(NOW - m * 60000).toISOString();
@@ -38,7 +38,7 @@ test('a monitor card lists name, provider, kind, PM2.5 with category, time in SA
   assert.equal(card.accent, '#ffff00');
   assert.equal(card.link, null);
   assert.deepEqual(card.details, [
-    'Sample Network',
+    'Provider: Sample Network',
     'Reference monitor',
     'PM2.5 12.3 µg/m³ · Moderate',
     // 11:20 UTC is 13:20 SAST.
@@ -68,7 +68,7 @@ test('PM10, NO₂ and O₃ show with their units exactly as reported, no convers
   assert.ok(details.includes('PM10 21.5 µg/m³'));
   assert.ok(details.includes('NO₂ 0.012 ppm'));
   assert.ok(details.includes('O₃ 31 ppb'));
-  assert.ok(details.includes('PM2.5 7 µg/m³ · Good'));
+  assert.ok(details.includes('PM2.5 7.0 µg/m³ · Good'));
 });
 
 test('a reading is shown without float noise', () => {
@@ -90,7 +90,7 @@ test('a PM2.5 reading older than 3 h shows its value, grey, as no recent PM2.5',
   );
   const card = buildSaAirQualityCard(s, NOW);
   assert.equal(card.accent, '#9e9e9e');
-  assert.ok(card.details.includes('PM2.5 12 µg/m³ · too old to colour'));
+  assert.ok(card.details.includes('PM2.5 12.0 µg/m³ · too old to colour'));
 });
 
 test('a station without PM2.5 says so and shows the time of its newest reading', () => {
@@ -191,7 +191,7 @@ test('untrusted text is plain text: markup stays as characters and every line is
   assert.equal(card.title.length, 90);
   assert.ok(card.title.endsWith('…'));
   for (const line of card.details) assert.ok(line.length <= 90, line);
-  assert.ok(card.details[0].startsWith('<b>'));
+  assert.ok(card.details[0].startsWith('Provider: <b>'));
   assert.ok(card.details.some((d) => d.startsWith('<script>')));
   assert.equal(card.link, null);
   // A string of exactly 90 characters is not cut.
@@ -222,6 +222,64 @@ test('values show three significant figures, so small gas readings are not zero'
   assert.equal(show(0.0314), 'NO₂ 0.0314 ppm');
   assert.equal(show(31), 'NO₂ 31 ppm');
   assert.equal(show(812.5), 'NO₂ 813 ppm');
+  assert.equal(show(0.00241), 'NO₂ 0.00241 ppm');
+  assert.equal(show(1234.5), 'NO₂ 1,230 ppm');
+  assert.equal(show(0.0000012), 'NO₂ 0.0000012 ppm', 'never 1.2e-6');
+});
+
+test('PM2.5 shows one decimal, truncated as its category is, so the two agree', () => {
+  const show = (value) =>
+    buildSaAirQualityCard(
+      make({}, { pm25: { value, units: 'µg/m³', at: minutesAgo(5) } }),
+      NOW,
+    ).details.find((d) => d.startsWith('PM2.5'));
+  assert.equal(show(35.46), 'PM2.5 35.4 µg/m³ · Moderate');
+  assert.equal(
+    show(55.47),
+    'PM2.5 55.4 µg/m³ · Unhealthy for Sensitive Groups',
+  );
+  assert.equal(show(125.46), 'PM2.5 125.4 µg/m³ · Unhealthy');
+  assert.equal(show(9), 'PM2.5 9.0 µg/m³ · Good');
+  assert.equal(show(-0.5), 'PM2.5 -0.5 µg/m³ · Good');
+});
+
+test('numbers follow the viewer’s locale: a decimal comma in German', (t) => {
+  t.after(() => setLocale('en'));
+  setLocale('de');
+  const { details } = buildSaAirQualityCard(
+    make(
+      {},
+      {
+        pm25: { value: 35.46, units: 'µg/m³', at: minutesAgo(5) },
+        no2: { value: 1234.5, units: 'µg/m³', at: minutesAgo(5) },
+        o3: { value: 0.0314, units: 'ppm', at: minutesAgo(5) },
+      },
+    ),
+    NOW,
+  );
+  assert.ok(
+    details.some((d) => d.startsWith('PM2.5 35,4 µg/m³')),
+    details.join('|'),
+  );
+  assert.ok(details.includes('NO₂ 1.230 µg/m³'), details.join('|'));
+  assert.ok(details.includes('O₃ 0,0314 ppm'), details.join('|'));
+});
+
+test('a PM2.5 value below −5 is no usable reading: grey, with no value or category', () => {
+  const card = buildSaAirQualityCard(
+    make(
+      {},
+      {
+        pm25: { value: -999, units: 'µg/m³', at: minutesAgo(5) },
+        o3: { value: 31, units: 'ppb', at: minutesAgo(10) },
+      },
+    ),
+    NOW,
+  );
+  assert.equal(card.accent, '#9e9e9e');
+  assert.ok(card.details.includes('No recent PM2.5'));
+  assert.ok(!card.details.some((d) => d.includes('-999')));
+  assert.ok(!card.details.some((d) => d.includes('too old')));
 });
 
 test('with no PM2.5 the time is that of the newest reading, whatever the parameter order', () => {

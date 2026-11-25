@@ -4676,6 +4676,7 @@
   "South African air quality from OpenAQ": "איכות האוויר בדרום אפריקה מ-OpenAQ",
   "Reference monitor": "תחנת ייחוס",
   "Low-cost sensor": "חיישן בעלות נמוכה",
+  "Provider: {name}": "ספק: {name}",
   "PM2.5 {value} {units} · too old to colour": "PM2.5 {value} {units} · המדידה ישנה מדי לצביעה",
   "PM2.5 {value} {units} · {category}": "PM2.5 {value} {units} · {category}",
   "Measured {time} SAST": "זמן מדידה: {time} SAST",

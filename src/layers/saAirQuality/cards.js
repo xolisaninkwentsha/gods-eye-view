@@ -1,8 +1,13 @@
 /** Card model for a selected SA air quality station. Pure — no Cesium types, no link opening. */
 
-import { t } from '../../i18n/index.js';
+import { formatNumber, t } from '../../i18n/index.js';
 import { formatSastTime } from '../saWeather/cards.js';
-import { classifyStation, NO_RECENT_PM25 } from './records.js';
+import {
+  classifyStation,
+  NO_RECENT_PM25,
+  pm25Category,
+  truncatePm25,
+} from './records.js';
 
 const LINE_CAP = 90;
 const cut = (line) =>
@@ -13,8 +18,22 @@ const MAX_LICENCE_LINES = 3;
 // a line of plain text, and a link is made only from an https URL.
 const text = (v) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : '');
 
-/** The value to 3 significant figures: free of float noise (12.300000000000001), and 0.0004 ppm stays 0.0004. */
-const shown = (value) => String(Number(value.toPrecision(3)));
+/**
+ * PM2.5 to one decimal, truncated as its category is (35.46 shows 35.4,
+ * Moderate), in the viewer's locale.
+ */
+const PM25_DIGITS = Object.freeze({
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+const shownPm25 = (value) => formatNumber(truncatePm25(value), PM25_DIGITS);
+
+/**
+ * A gas or PM10 value to 3 significant figures in the viewer's locale: free of
+ * float noise, 0.0004 ppm stays 0.0004, and never in exponent notation.
+ */
+const GAS_DIGITS = Object.freeze({ maximumSignificantDigits: 3 });
+const shown = (value) => formatNumber(value, GAS_DIGITS);
 
 /** The URL when it is an absolute https one; else ''. */
 export function httpsUrl(value) {
@@ -35,14 +54,18 @@ export function buildSaAirQualityCard(station, nowMs) {
   const { readings } = station;
   const details = [];
   const provider = text(station.provider);
-  if (provider) details.push(provider);
+  // Labelled: most stations carry no licence line, and a bare "South Africa"
+  // (the national network's name) reads as the country.
+  if (provider) details.push(t('Provider: {name}', { name: provider }));
   details.push(
     station.isMonitor ? t('Reference monitor') : t('Low-cost sensor'),
   );
 
-  const pm25 = readings.pm25;
+  // A value with no category (below −5) is no usable reading.
+  const pm25 =
+    readings.pm25 && pm25Category(readings.pm25.value) ? readings.pm25 : null;
   if (pm25) {
-    const values = { value: shown(pm25.value), units: pm25.units };
+    const values = { value: shownPm25(pm25.value), units: pm25.units };
     details.push(
       cls === NO_RECENT_PM25
         ? t('PM2.5 {value} {units} · too old to colour', values)

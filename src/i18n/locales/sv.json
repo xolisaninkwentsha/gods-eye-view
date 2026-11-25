@@ -4570,6 +4570,7 @@
   "South African air quality from OpenAQ": "Luftkvalitet i Sydafrika från OpenAQ",
   "Reference monitor": "Referensstation",
   "Low-cost sensor": "Lågkostnadssensor",
+  "Provider: {name}": "Leverantör: {name}",
   "PM2.5 {value} {units} · too old to colour": "PM2.5 {value} {units} · för gammalt för färgsättning",
   "PM2.5 {value} {units} · {category}": "PM2.5 {value} {units} · {category}",
   "Measured {time} SAST": "Uppmätt {time} SAST",

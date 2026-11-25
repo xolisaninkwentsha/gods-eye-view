@@ -82,6 +82,24 @@ test('a value that is not a finite number has no category', () => {
     assert.equal(pm25Category(v), null);
 });
 
+test('a small negative calibration offset is Good; below −5 there is no category and the dot is grey', () => {
+  assert.equal(pm25Category(-0.5).key, 'good');
+  assert.equal(pm25Category(-5).key, 'good');
+  assert.equal(pm25Category(-5.01), null);
+  assert.equal(pm25Category(-999), null);
+  const at = (value) =>
+    normaliseAirQuality(
+      payload([
+        station('a', {
+          readings: { pm25: { value, units: 'µg/m³', at: minutesAgo(10) } },
+        }),
+      ]),
+      NOW,
+    ).stations[0];
+  assert.equal(classifyStation(at(-0.5), NOW).key, 'good');
+  assert.equal(classifyStation(at(-999), NOW), NO_RECENT_PM25);
+});
+
 test('PM2.5 colours its station only while the reading is 3 h old or less', () => {
   const at = (m) =>
     station('a', {

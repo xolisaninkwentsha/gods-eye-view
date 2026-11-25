@@ -4782,6 +4782,7 @@
   "South African air quality from OpenAQ": "Якість повітря в ПАР за даними OpenAQ",
   "Reference monitor": "Референтна станція",
   "Low-cost sensor": "Недорогий датчик",
+  "Provider: {name}": "Постачальник: {name}",
   "PM2.5 {value} {units} · too old to colour": "PM2.5 {value} {units} · значення надто давнє для кольору",
   "PM2.5 {value} {units} · {category}": "PM2.5 {value} {units} · {category}",
   "Measured {time} SAST": "Виміряно: {time} SAST",

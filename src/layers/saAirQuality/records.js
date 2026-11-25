@@ -73,13 +73,23 @@ export const AIR_QUALITY_CLASSES = Object.freeze([
 export const PARAMETERS = Object.freeze(['pm25', 'pm10', 'no2', 'o3']);
 
 /**
- * The EPA category of a PM2.5 value. The value is truncated to one decimal
- * before comparing, as the EPA document does (35.49 is 35.4, Moderate);
- * negative sensor noise is Good. Null when the value is not a finite number.
+ * A PM2.5 value truncated to one decimal, as the EPA document does (35.49 is
+ * 35.4). The category and the card both use it, so they never disagree.
+ */
+export const truncatePm25 = (value) => Math.floor(value * 10) / 10;
+
+/** Below this a PM2.5 value is no reading at all, not calibration noise. */
+const PM25_MIN = -5;
+
+/**
+ * The EPA category of a PM2.5 value, compared after `truncatePm25` (35.49 is
+ * Moderate). A small negative calibration offset (−5 to 0) is Good. Null when
+ * the value is not a finite number or is below −5.
  */
 export function pm25Category(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
-  const truncated = Math.floor(value * 10) / 10;
+  if (value < PM25_MIN) return null;
+  const truncated = truncatePm25(value);
   return EPA_PM25_CATEGORIES.find((c) => truncated <= c.max);
 }
 
@@ -88,8 +98,8 @@ const atMs = (iso) => (typeof iso === 'string' ? Date.parse(iso) : NaN);
 
 /**
  * The legend class of a normalised station at `nowMs`: its PM2.5 category
- * when that reading is no more than 3 h old, else "No recent PM2.5". A
- * reading dated in the future counts as fresh.
+ * when that reading is no more than 3 h old, else "No recent PM2.5" (as for
+ * a value with no category). A reading dated in the future counts as fresh.
  */
 export function classifyStation(station, nowMs) {
   const reading = station.readings.pm25;
@@ -138,8 +148,8 @@ export const AIR_QUALITY_STATES = Object.freeze([
 
 /**
  * `{stations, fetchedAt, state, stale}` from a `/api/sa-air-quality`
- * payload; null when the payload is unusable. Stations without a string id,
- * finite in-range coordinates or a reading made in the last 24 h (as of
+ * payload; null when the payload is unusable. Stations without a numeric or
+ * string id (coerced to a string), finite in-range coordinates or a reading made in the last 24 h (as of
  * `nowMs`) are dropped, as are unusable readings and repeated ids. All
  * strings stay as sent: render them as plain text.
  */

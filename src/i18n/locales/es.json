@@ -4676,6 +4676,7 @@
   "South African air quality from OpenAQ": "Calidad del aire en Sudáfrica, según OpenAQ",
   "Reference monitor": "Estación de referencia",
   "Low-cost sensor": "Sensor de bajo costo",
+  "Provider: {name}": "Proveedor: {name}",
   "PM2.5 {value} {units} · too old to colour": "PM2.5 {value} {units} · lectura demasiado antigua para el color",
   "PM2.5 {value} {units} · {category}": "PM2.5 {value} {units} · {category}",
   "Measured {time} SAST": "Medido el {time} SAST",

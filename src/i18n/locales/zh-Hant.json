@@ -4464,6 +4464,7 @@
   "South African air quality from OpenAQ": "來自 OpenAQ 的南非空氣質量數據",
   "Reference monitor": "參考級監測站",
   "Low-cost sensor": "低成本傳感器",
+  "Provider: {name}": "服務商：{name}",
   "PM2.5 {value} {units} · too old to colour": "PM2.5 {value} {units} · 數據過舊，不用於著色",
   "PM2.5 {value} {units} · {category}": "PM2.5 {value} {units} · {category}",
   "Measured {time} SAST": "測量時間：{time} SAST",

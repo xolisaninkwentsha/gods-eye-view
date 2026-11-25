@@ -4994,6 +4994,7 @@
   "South African air quality from OpenAQ": "جودة الهواء في جنوب أفريقيا من OpenAQ",
   "Reference monitor": "محطة رصد مرجعية",
   "Low-cost sensor": "مستشعر منخفض التكلفة",
+  "Provider: {name}": "المزوّد: {name}",
   "PM2.5 {value} {units} · too old to colour": "PM2.5 {value} {units} · قراءة أقدم من أن تحدد اللون",
   "PM2.5 {value} {units} · {category}": "PM2.5 {value} {units} · {category}",
   "Measured {time} SAST": "وقت القياس: {time} SAST",

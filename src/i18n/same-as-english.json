@@ -1008,7 +1008,8 @@
     "{seconds} s",
     "Section 139",
     "Internet: {state}",
-    "PM2.5 {value} {units} · {category}"
+    "PM2.5 {value} {units} · {category}",
+    "Provider: {name}"
   ],
   "ja": [
     "1090 MHz",
