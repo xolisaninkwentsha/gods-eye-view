@@ -2,7 +2,9 @@
 // pm25, pm10, no2 and o3 readings from OpenAQ v3, swept hourly with the key in
 // OPENAQ_API_KEY (server side only; it never reaches a URL, a log or a
 // response). Kept in memory and in .gev-cache/sa-air-quality/. The sweep starts
-// on the first request and stops when the server closes.
+// on the first request, parks after 6 h with no request for the stations
+// (/status does not count) until the next one, and stops when the server
+// closes.
 import fs from 'node:fs';
 import path from 'node:path';
 import { makeRateLimiter, clientKey } from '../common/rate-limit.js';
@@ -50,7 +52,9 @@ export function saAirQualityProxy({
       });
       res.end(JSON.stringify(value));
     };
-    // Keyless gate: a request neither spends nor reveals the OpenAQ key.
+    // Keyless gate. A request never makes an upstream call of its own: the
+    // sweep runs on its own capped schedule, which a request for the stations
+    // only keeps going. Nor does a request ever reveal the OpenAQ key.
     if (admitSameSiteKeyless(req, res)) return;
     if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' });
     const route = (req.url || '/').split('?')[0];
@@ -58,6 +62,9 @@ export function saAirQualityProxy({
       return json(404, { error: 'unknown_route' });
     if (!allow(clientKey(req))) return json(429, { error: 'rate_limited' });
     try {
+      // Only a request for the stations keeps the sweep going, and it is
+      // noted before start() so the first turn is not parked.
+      if (route !== '/status') sweeper.requested();
       await sweeper.start();
       if (route === '/status') return json(200, sweeper.counts());
       const { stations, status } = sweeper.snapshot();

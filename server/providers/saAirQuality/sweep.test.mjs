@@ -740,3 +740,105 @@ test('a stop mid-pass, under the cap, keeps the request log for the next start',
   );
   await second.sweeper.stop();
 });
+
+// ---- the idle pause, on fake time: the injected clock and the mocked timers
+// move together; file writes and promise chains still settle on real I/O.
+
+/** Waits for `check()` on real I/O; never on a timer, which may be mocked. */
+async function until(check, what) {
+  for (let i = 0; i < 5000; i += 1) {
+    if (await check()) return;
+    await new Promise((r) => setImmediate(r));
+  }
+  assert.fail(`timed out waiting for ${what}`);
+}
+const turns = async (n = 50) => {
+  for (let i = 0; i < n; i += 1) await new Promise((r) => setImmediate(r));
+};
+/** A sweep at the current time has been saved (its last step) and its next turn scheduled. */
+async function swept(h) {
+  await until(
+    async () => {
+      try {
+        const saved = await readFile(path.join(h.dir, 'sweep.json'), 'utf8');
+        return JSON.parse(saved).sweptAt === h.w.clock.now;
+      } catch {
+        return false;
+      }
+    },
+    `a sweep at ${iso(h.w.clock.now)}`,
+  );
+  await turns();
+}
+const advance = (t, w, ms) => {
+  w.clock.now += ms;
+  t.mock.timers.tick(ms);
+};
+
+test('with no request for the stations in 6 h the schedule parks; the next request resumes it at once', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const w = world();
+  const h = await harness(w);
+  cleanup(t, h);
+  h.sweeper.requested();
+  await h.sweeper.start();
+  await swept(h);
+  // Hourly sweeps while the last request is under 6 h old: 1 h … 5 h.
+  for (let hour = 1; hour <= 5; hour += 1) {
+    advance(t, w, HOUR);
+    await swept(h);
+  }
+  assert.equal(w.latestIds().length, 6 * 3);
+  const made = w.calls.length;
+  // At 6 h the turn parks, and nothing more is scheduled.
+  advance(t, w, HOUR);
+  await turns();
+  advance(t, w, 5 * HOUR);
+  await turns();
+  assert.equal(w.calls.length, made, 'no call while nobody asks');
+  // Parking is no failure: what is held is still served, and not stale.
+  const held = h.sweeper.snapshot();
+  assert.equal(held.status.state, 'ok');
+  assert.equal(held.status.stale, false);
+  assert.equal(held.stations.length, 3);
+  // A request resumes the sweep; what is held is there before it lands.
+  h.sweeper.requested();
+  assert.equal(h.sweeper.snapshot().stations.length, 3);
+  await swept(h);
+  assert.equal(w.calls.length, made + 3);
+  // And the hourly schedule is back.
+  advance(t, w, HOUR);
+  await swept(h);
+  assert.equal(w.calls.length, made + 6);
+});
+
+test('a request within every 6 h keeps the hourly sweep going', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const w = world();
+  const h = await harness(w);
+  cleanup(t, h);
+  h.sweeper.requested();
+  await h.sweeper.start();
+  await swept(h);
+  for (let hour = 1; hour <= 12; hour += 1) {
+    advance(t, w, HOUR);
+    await swept(h);
+    if (hour % 4 === 0) h.sweeper.requested();
+  }
+  assert.equal(w.latestIds().length, 13 * 3);
+});
+
+test('started with no request for the stations, the sweeper parks without a call', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const w = world();
+  const h = await harness(w);
+  cleanup(t, h);
+  await h.sweeper.start();
+  await turns();
+  advance(t, w, 2 * HOUR);
+  await turns();
+  assert.equal(w.calls.length, 0);
+  h.sweeper.requested();
+  await swept(h);
+  assert.equal(w.calls.length, 1 + 3, 'the locations, then each latest');
+});

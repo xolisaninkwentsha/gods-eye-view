@@ -283,29 +283,17 @@ test('methods, routes, the same-site gate and the rate limit', async (t) => {
     },
   });
   assert.equal(cross.status, 403);
-  const calls = h.up.calls.length;
   let last;
   for (let i = 0; i < 61; i += 1)
     last = await h.request('/status', { peer: '10.1.1.1' });
   assert.equal(last.status, 429);
   assert.equal(last.headers['Retry-After'], '60');
-  assert.ok(h.up.calls.length >= calls);
-});
-
-test('closing the server stops the sweeper; the stop hooks are idempotent', async (t) => {
-  const httpServer = new EventEmitter();
-  const h = await harness({ httpServer });
-  cleanup(t, h);
-  await h.request();
-  await settle(async () => (await h.request()).body.status.state === 'ok');
-  httpServer.emit('close');
-  h.close();
-  h.close();
-  const made = h.up.calls.length;
-  h.up.clock.now += 3 * HOUR;
-  await new Promise((r) => setTimeout(r, 30));
-  assert.equal(h.up.calls.length, made);
-  assert.equal(httpServer.listenerCount('close'), 0);
+  assert.equal((await h.request('/', { peer: '10.1.1.1' })).status, 429);
+  // No request for the stations got through, so nothing was fetched: a
+  // refused request never starts or resumes the sweep, and /status only
+  // reads the counts.
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(h.up.calls.length, 0);
 });
 
 const savedLog = async (dir) => {
@@ -315,6 +303,46 @@ const savedLog = async (dir) => {
     return null;
   }
 };
+/** Waits on real I/O, for tests whose timers are mocked. */
+const turns = async (n = 50) => {
+  for (let i = 0; i < n; i += 1) await new Promise((r) => setImmediate(r));
+};
+async function untilSwept(h, at) {
+  for (let i = 0; i < 5000; i += 1) {
+    if ((await savedLog(h.dir))?.sweptAt === at) return turns();
+    await new Promise((r) => setImmediate(r));
+  }
+  assert.fail(`no sweep at ${iso(at)}`);
+}
+
+test('closing the server cancels the next sweep; the stop hooks are idempotent', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const httpServer = new EventEmitter();
+    const h = await harness({ httpServer });
+    cleanup(t, h);
+    assert.ok(httpServer.listenerCount('close') > 0, 'the hook is there');
+    await h.request();
+    await untilSwept(h, T0);
+    // While the server is up, the next sweep comes an hour on (inside the
+    // 6 h idle window, so the quiet below is the close, not the pause).
+    h.up.clock.now += HOUR;
+    t.mock.timers.tick(HOUR);
+    await untilSwept(h, T0 + HOUR);
+    const made = h.up.calls.length;
+    httpServer.emit('close');
+    h.up.clock.now += HOUR;
+    t.mock.timers.tick(HOUR);
+    await turns();
+    assert.equal(h.up.calls.length, made, 'no sweep after the close');
+    assert.equal(httpServer.listenerCount('close'), 0);
+    const stopped = h.plugin.closeBundle();
+    assert.equal(h.plugin.closeBundle(), stopped, 'one stop, however asked');
+    await stopped;
+  } finally {
+    t.mock.timers.reset();
+  }
+});
 
 for (const how of ['close', 'closeBundle']) {
   test(`${how} aborts a request in flight and keeps it in the saved request log`, async (t) => {

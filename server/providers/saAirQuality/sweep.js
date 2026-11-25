@@ -1,7 +1,8 @@
 // The OpenAQ sweep for /api/sa-air-quality: the South African locations (kept a
-// day), then each location's latest readings (swept hourly), under a token
-// bucket that counts every request. State lives in memory and in
-// .gev-cache/sa-air-quality/{locations,sweep}.json; neither file holds the key.
+// day), then each location's latest readings (swept hourly while the stations
+// are asked for), under a token bucket that counts every request. State lives
+// in memory and in .gev-cache/sa-air-quality/{locations,sweep}.json; neither
+// file holds the key.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -109,6 +110,8 @@ function locationFromJson(raw) {
  * The sweeper. `key` is the key or a function returning it, read every cycle
  * and trimmed; only a hash of it is held, in memory, to notice a change.
  * `sleep(ms)` waits out a per-minute pause (a test advances its clock there).
+ * The schedule parks when no request for the stations (`requested()`) has
+ * come in `idleAfterMs`; the next one resumes it.
  */
 export function createSweeper({
   key = () => process.env.OPENAQ_API_KEY,
@@ -124,12 +127,15 @@ export function createSweeper({
   locationsEveryMs = DAY,
   failureBackoffMs = 5 * MINUTE,
   timeoutMs = 30_000,
+  idleAfterMs = 6 * HOUR,
 } = {}) {
   const abort = new AbortController();
   const timers = new Set();
   let stopped = false;
   let started = false;
   let stopping = null;
+  let requestedAt = -Infinity; // the last request for the stations
+  let parked = false; // no request lately: nothing is scheduled
 
   let locations = null; // {fetchedAt, list}
   let readingsById = {};
@@ -484,17 +490,43 @@ export function createSweeper({
     timers.add(timer);
   }
 
-  /** Lazy start: reads the cache, then cycles for as long as the sweeper lives. */
+  /**
+   * One scheduled turn. With no request for the stations in `idleAfterMs`
+   * there is no sweep and no locations refresh, and nothing more is
+   * scheduled: the loop parks until `requested()`.
+   */
+  async function step() {
+    if (now() - requestedAt >= idleAfterMs) {
+      parked = true;
+      return;
+    }
+    await cycle();
+    if (!stopped) later(step, nextDelay());
+  }
+
+  /**
+   * Lazy start: reads the cache, then cycles while the stations are being
+   * asked for (see `requested()`).
+   */
   function start() {
     if (!started && !stopped) {
       started = true;
-      const step = async () => {
-        await cycle();
-        if (!stopped) later(step, nextDelay());
-      };
       loop = step();
     }
     return loadDisk();
+  }
+
+  /**
+   * Notes a request for the stations (not for counts). Call it before
+   * `start()`, so the first turn is not parked. A parked loop resumes at once;
+   * the caller answers from what is held without waiting for that sweep.
+   */
+  function requested() {
+    requestedAt = now();
+    if (parked && !stopped) {
+      parked = false;
+      loop = step();
+    }
   }
 
   /** Aborts what is in flight, clears timers and flushes the request log; idempotent. */
@@ -611,5 +643,5 @@ export function createSweeper({
     };
   }
 
-  return { start, stop, cycle, snapshot, counts };
+  return { start, requested, stop, cycle, snapshot, counts };
 }
