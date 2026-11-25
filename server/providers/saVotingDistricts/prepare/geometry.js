@@ -21,6 +21,7 @@ import {
 
 export const TILE_DEG = 0.5;
 const DECIMALS = 5;
+const MAX_ZIP_BYTES = 200 * 1024 * 1024;
 const VD_PATTERN = /^\d{8}$/;
 // South Africa, with a margin for the islands and border stations.
 const SA_BOX = { west: 16, east: 33.5, south: -35.5, north: -22 };
@@ -32,10 +33,61 @@ const SIMPLIFY_PARAMS = Object.freeze({
   minPartShare: 0,
 });
 
-function fail(code, message) {
-  const error = new Error(message);
+function fail(code, message, cause) {
+  const error = new Error(message, cause ? { cause } : undefined);
   error.code = code;
   return error;
+}
+
+/**
+ * The upstream readers loop forever (growing memory) on a truncated or
+ * garbage file, so check the structure first; these throw, and `guarded`
+ * turns that into BAD_SHAPEFILE.
+ */
+function checkShp(buffer) {
+  if (buffer.length < 100) throw new Error('shp header');
+  let offset = 100;
+  while (offset < buffer.length) {
+    if (offset + 8 > buffer.length) throw new Error('shp record header');
+    const length = buffer.readInt32BE(offset + 4) * 2;
+    if (length < 4 || offset + 8 + length > buffer.length)
+      throw new Error('shp record length');
+    offset += 8 + length;
+  }
+}
+
+function checkDbf(buffer) {
+  if (buffer.length < 33) throw new Error('dbf header');
+  const headerLength = buffer.readUInt16LE(8);
+  const recordLength = buffer.readUInt16LE(10);
+  const count = buffer.readUInt32LE(4);
+  if (
+    headerLength < 33 ||
+    headerLength > buffer.length ||
+    buffer[headerLength - 1] !== 0x0d ||
+    buffer.length < headerLength + count * recordLength
+  )
+    throw new Error('dbf layout');
+}
+
+/** Run an upstream reader, re-throwing anything it throws as a coded error. */
+function readShpChecked(buffer) {
+  checkShp(buffer);
+  return readShp(buffer);
+}
+
+function readDbfChecked(buffer) {
+  checkDbf(buffer);
+  return readDbf(buffer);
+}
+
+function guarded(code, message, fn) {
+  try {
+    return fn();
+  } catch (error) {
+    // The original stays as `cause` only; callers print the code, never it.
+    throw fail(code, message, error);
+  }
 }
 
 function isShapefilePart(name, ext) {
@@ -49,17 +101,28 @@ function isShapefilePart(name, ext) {
  * sType, rings}]`. `rings` is a list of polygons, each `[outer, ...holes]`
  * of closed `[lon, lat]` rings. Throws with `.code` NO_SHAPEFILE (no .shp
  * or .dbf outside __MACOSX), COUNT_MISMATCH (shp and dbf disagree) or
- * BAD_VD (a district or ward number that is not 8 digits, or a repeat).
+ * BAD_VD (a district or ward number that is not 8 digits, or a repeat),
+ * BAD_ZIP (over 200 MiB, or the zip cannot be read) or BAD_SHAPEFILE (the
+ * shp or dbf cannot be read). Districts with a null shape are skipped and
+ * counted in the returned array's `skipped` property.
  */
 export function readDistricts(zipBuffer) {
-  const files = unzip(zipBuffer);
+  if (zipBuffer.length > MAX_ZIP_BYTES)
+    throw fail('BAD_ZIP', 'zip is larger than 200 MiB');
+  const files = guarded('BAD_ZIP', 'zip cannot be read', () =>
+    unzip(zipBuffer),
+  );
   const names = [...files.keys()];
   const shpName = names.find((name) => isShapefilePart(name, '.shp'));
   const dbfName = names.find((name) => isShapefilePart(name, '.dbf'));
   if (!shpName || !dbfName)
     throw fail('NO_SHAPEFILE', 'zip holds no shapefile and dbf');
-  const shapes = readShp(files.get(shpName));
-  const records = readDbf(files.get(dbfName));
+  const shapes = guarded('BAD_SHAPEFILE', 'shp cannot be read', () =>
+    readShpChecked(files.get(shpName)),
+  );
+  const records = guarded('BAD_SHAPEFILE', 'dbf cannot be read', () =>
+    readDbfChecked(files.get(dbfName)),
+  );
   if (shapes.length !== records.length)
     throw fail(
       'COUNT_MISMATCH',
@@ -67,14 +130,20 @@ export function readDistricts(zipBuffer) {
     );
   const seen = new Set();
   const districts = [];
+  let skipped = 0;
   records.forEach((record, index) => {
     const vd = record.VDNumber;
     const wardId = record.WardId;
     if (!VD_PATTERN.test(vd) || !VD_PATTERN.test(wardId) || seen.has(vd))
       throw fail('BAD_VD', `record ${index} has a bad or repeated number`);
     seen.add(vd);
-    const rings = shpPolygons(shapes[index]);
-    if (!rings.length) return; // a null shape draws nothing
+    const rings = guarded('BAD_SHAPEFILE', 'shape cannot be read', () =>
+      shpPolygons(shapes[index]),
+    );
+    if (!rings.length) {
+      skipped++; // a null shape draws nothing
+      return;
+    }
     districts.push({
       vd,
       wardId,
@@ -85,6 +154,7 @@ export function readDistricts(zipBuffer) {
       rings,
     });
   });
+  districts.skipped = skipped;
   return districts;
 }
 
@@ -101,7 +171,10 @@ function coordinate(text) {
  */
 export function readStations(dbfBuffer) {
   const stations = [];
-  for (const record of readDbf(dbfBuffer)) {
+  const records = guarded('BAD_SHAPEFILE', 'dbf cannot be read', () =>
+    readDbfChecked(dbfBuffer),
+  );
+  for (const record of records) {
     const lat = coordinate(record.LATITUDE);
     const lon = coordinate(record.LONGITUDE);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
@@ -166,6 +239,20 @@ export function tilesFor(bbox) {
   return keys;
 }
 
+function roundedRings(polygons) {
+  const factor = 10 ** DECIMALS;
+  return polygons.map((polygon) =>
+    polygon.map((ring) =>
+      ring
+        .slice(0, -1)
+        .map(([lon, lat]) => [
+          Math.round(lon * factor) / factor,
+          Math.round(lat * factor) / factor,
+        ]),
+    ),
+  );
+}
+
 function bboxOf(polygons) {
   let w = Infinity;
   let s = Infinity;
@@ -181,7 +268,7 @@ function bboxOf(polygons) {
   return [w, s, e, n];
 }
 
-async function writeAtomic(file, text) {
+export async function writeAtomic(file, text) {
   const temp = `${file}.${process.pid}.tmp`;
   try {
     await writeFile(temp, text);
@@ -204,9 +291,13 @@ async function writeGroup(dir, name, items, wrap) {
     bytes += Buffer.byteLength(text);
     await writeAtomic(path.join(sub, file), text);
   }
-  // Tiles from an earlier run that this run no longer produces.
+  // Tiles from an earlier run that this run no longer produces, and temp
+  // files a crashed run left behind.
   for (const existing of await readdir(sub))
-    if (existing.endsWith('.json') && !wanted.has(existing))
+    if (
+      existing.endsWith('.tmp') ||
+      (existing.endsWith('.json') && !wanted.has(existing))
+    )
       await rm(path.join(sub, existing));
   return { count: items.size, bytes };
 }
@@ -216,7 +307,8 @@ async function writeGroup(dir, name, items, wrap) {
  * ({stations}) under `dir`. A district goes into every tile its box touches;
  * readers dedupe by vd. All geometry is prepared before any file is written,
  * and each file is written to a temp name then renamed. Returns counts and
- * the bytes written.
+ * the bytes written; `fallbacks` counts districts kept from their rounded
+ * source rings because simplification left nothing.
  */
 export async function writeGeometryCache(
   dir,
@@ -225,8 +317,15 @@ export async function writeGeometryCache(
   { toleranceDeg },
 ) {
   const tiles = new Map();
+  let fallbacks = 0;
   for (const district of districts) {
-    const rings = simplifyDistrict(district.rings, toleranceDeg);
+    let rings = simplifyDistrict(district.rings, toleranceDeg);
+    if (!rings.length) {
+      // Simplification and rounding emptied it: keep the rounded source
+      // rings rather than let the district vanish.
+      rings = roundedRings(district.rings);
+      fallbacks++;
+    }
     const bbox = bboxOf(rings).map((v) => Math.round(v * 1e5) / 1e5);
     const entry = {
       vd: district.vd,
@@ -259,6 +358,7 @@ export async function writeGeometryCache(
     stations: stations.length,
     tiles: t.count,
     stationTiles: s.count,
+    fallbacks,
     bytes: t.bytes + s.bytes,
   };
 }

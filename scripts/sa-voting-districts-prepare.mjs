@@ -18,7 +18,7 @@
  * tiles (it reads them for the coverage check), so run `all` or geometry first.
  *
  * Prints counts, timings and the cache size only; never names or numbers of
- * individual districts. Exits 1 with a code (NO_SHAPEFILE, COUNT_MISMATCH,
+ * individual districts. Exits 1 with a code (NO_SHAPEFILE, BAD_ZIP, BAD_SHAPEFILE, COUNT_MISMATCH,
  * BAD_VD, NO_STATIONS, NO_GEOMETRY, NO_RESULTS, DUPLICATE_VD,
  * TOO_MANY_DISTRICTS, csv_header, ...) and writes nothing wrong.
  */
@@ -124,7 +124,9 @@ async function geometryStep(out, zipPath, stationsPath, toleranceDeg) {
     throw Object.assign(new Error('no stations dbf'), { code: 'NO_STATIONS' });
   let t = performance.now();
   const districts = readDistricts(readFileSync(zipPath));
-  console.log(`districts read: ${districts.length} in ${seconds(t)}s`);
+  console.log(
+    `districts read: ${districts.length} in ${seconds(t)}s (${districts.skipped} null shapes skipped)`,
+  );
   t = performance.now();
   const stations = readStations(readFileSync(path.resolve(stationsPath)));
   console.log(`stations kept: ${stations.length} in ${seconds(t)}s`);
@@ -133,7 +135,7 @@ async function geometryStep(out, zipPath, stationsPath, toleranceDeg) {
     toleranceDeg,
   });
   console.log(
-    `geometry cache: ${summary.tiles} district tiles, ${summary.stationTiles} station tiles, ${summary.bytes} bytes, tolerance ${toleranceDeg} deg, in ${seconds(t)}s`,
+    `geometry cache: ${summary.tiles} district tiles, ${summary.stationTiles} station tiles, ${summary.bytes} bytes, tolerance ${toleranceDeg} deg, ${summary.fallbacks} unsimplified fallbacks, in ${seconds(t)}s`,
   );
 }
 

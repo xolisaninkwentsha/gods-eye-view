@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -9,6 +16,7 @@ import {
   simplifyDistrict,
   tileKey,
   tilesFor,
+  writeAtomic,
   writeGeometryCache,
 } from './geometry.js';
 
@@ -143,24 +151,24 @@ const DISTRICT_ROWS = [
     Province: 'Testland',
     Municipali: 'Alpha Metro',
     MunicCode: 'TST001',
-    WardId: '90000001',
-    VDNumber: '90000011',
+    WardId: '99999001',
+    VDNumber: '99999011',
     sType: 'Urban',
   },
   {
     Province: 'Testland',
     Municipali: 'Alpha Metro',
     MunicCode: 'TST001',
-    WardId: '90000001',
-    VDNumber: '90000012',
+    WardId: '99999001',
+    VDNumber: '99999012',
     sType: 'Urban',
   },
   {
     Province: 'Otherland',
     Municipali: 'Beta Local',
     MunicCode: 'OTH002',
-    WardId: '90000002',
-    VDNumber: '90000021',
+    WardId: '99999002',
+    VDNumber: '99999021',
     sType: 'Rural',
   },
 ];
@@ -191,7 +199,7 @@ const STATION_FIELDS = [
 
 const STATION_ROWS = [
   {
-    VOTING_DIS: '90000011',
+    VOTING_DIS: '99999011',
     VOTING_STA: 'Invented Hall',
     LATITUDE: '-26.15',
     LONGITUDE: '28.2',
@@ -201,21 +209,21 @@ const STATION_ROWS = [
     OWNERSHIP: 'OWNER-SENTINEL',
   },
   {
-    VOTING_DIS: '90000012',
+    VOTING_DIS: '99999012',
     VOTING_STA: 'Null Island School',
     LATITUDE: '0',
     LONGITUDE: '0',
     VENUE_DESC: 'School',
   },
   {
-    VOTING_DIS: '90000021',
+    VOTING_DIS: '99999021',
     VOTING_STA: 'Overseas Tent',
     LATITUDE: '51.5',
     LONGITUDE: '-0.1',
     VENUE_DESC: 'Tent',
   },
   {
-    VOTING_DIS: '90000021',
+    VOTING_DIS: '99999021',
     VOTING_STA: 'Cape Church',
     LATITUDE: '-33.75',
     LONGITUDE: '18.25',
@@ -233,10 +241,10 @@ test('readDistricts reads the shapefile, skipping __MACOSX junk', () => {
   assert.equal(districts.length, 3);
   assert.deepEqual(
     districts.map((d) => d.vd),
-    ['90000011', '90000012', '90000021'],
+    ['99999011', '99999012', '99999021'],
   );
   const [a, , c] = districts;
-  assert.equal(a.wardId, '90000001');
+  assert.equal(a.wardId, '99999001');
   assert.equal(a.muniCode, 'TST001');
   assert.equal(a.muniName, 'Alpha Metro');
   assert.equal(a.province, 'Testland');
@@ -265,14 +273,14 @@ test('readDistricts fails with COUNT_MISMATCH when shp and dbf disagree', () => 
 });
 
 test('readDistricts fails with BAD_VD on a malformed or repeated number', () => {
-  const rows = (vd, ward = '90000001') =>
+  const rows = (vd, ward = '99999001') =>
     DISTRICT_ROWS.slice(0, 1).map((row) => ({
       ...row,
       VDNumber: vd,
       WardId: ward,
     }));
   const one = { shapes: [[D1]] };
-  for (const bad of ['1234567', '9000001a', '']) {
+  for (const bad of ['1234567', '9999901a', '']) {
     assert.throws(
       () => readDistricts(districtZip({ rows: rows(bad), ...one })),
       { code: 'BAD_VD' },
@@ -280,10 +288,10 @@ test('readDistricts fails with BAD_VD on a malformed or repeated number', () => 
     );
   }
   assert.throws(
-    () => readDistricts(districtZip({ rows: rows('90000011', 'x'), ...one })),
+    () => readDistricts(districtZip({ rows: rows('99999011', 'x'), ...one })),
     { code: 'BAD_VD' },
   );
-  const twice = [rows('90000011')[0], rows('90000011')[0]];
+  const twice = [rows('99999011')[0], rows('99999011')[0]];
   assert.throws(
     () => readDistricts(districtZip({ rows: twice, shapes: [[D1], [D2]] })),
     { code: 'BAD_VD' },
@@ -294,27 +302,27 @@ test('readStations drops 0,0, outside-SA and non-finite points and omits OWNERSH
   const stations = readStations(
     stationDbf([
       ...STATION_ROWS,
-      { VOTING_DIS: '90000011', VOTING_STA: 'No coords' },
+      { VOTING_DIS: '99999011', VOTING_STA: 'No coords' },
       {
-        VOTING_DIS: '90000011',
+        VOTING_DIS: '99999011',
         VOTING_STA: 'NaN',
         LATITUDE: 'x',
         LONGITUDE: '1',
       },
       {
-        VOTING_DIS: '90000011',
+        VOTING_DIS: '99999011',
         VOTING_STA: 'Far west',
         LATITUDE: '-30',
         LONGITUDE: '15.9',
       },
       {
-        VOTING_DIS: '90000011',
+        VOTING_DIS: '99999011',
         VOTING_STA: 'Far south',
         LATITUDE: '-35.6',
         LONGITUDE: '20',
       },
       {
-        VOTING_DIS: '90000011',
+        VOTING_DIS: '99999011',
         VOTING_STA: 'Far north',
         LATITUDE: '-21.9',
         LONGITUDE: '28',
@@ -326,7 +334,7 @@ test('readStations drops 0,0, outside-SA and non-finite points and omits OWNERSH
     ['Invented Hall', 'Cape Church'],
   );
   assert.deepEqual(stations[0], {
-    vd: '90000011',
+    vd: '99999011',
     name: 'Invented Hall',
     venueType: 'Community hall',
     address: '1 Made Up Road',
@@ -411,10 +419,10 @@ test('writeGeometryCache writes tiles atomically and a district in every tile it
       JSON.parse(await readFile(path.join(dir, rel), 'utf8'));
     const west = (await read('tiles/-26.5_28.json')).districts;
     const east = (await read('tiles/-26.5_28.5.json')).districts;
-    assert.deepEqual(west.map((d) => d.vd).sort(), ['90000011', '90000012']);
+    assert.deepEqual(west.map((d) => d.vd).sort(), ['99999011', '99999012']);
     assert.deepEqual(
       east.map((d) => d.vd),
-      ['90000012'],
+      ['99999012'],
     );
     const d2 = east[0];
     assert.deepEqual(Object.keys(d2).sort(), [
@@ -447,28 +455,154 @@ test('writeGeometryCache writes tiles atomically and a district in every tile it
   }
 });
 
-test('writeGeometryCache leaves the old file intact when a write fails', async () => {
+test('writeAtomic never touches the target when the write cannot complete', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'vd-geometry-'));
+  try {
+    const file = path.join(dir, 'tile.json');
+    await writeFile(file, 'old');
+    // Block the temp name with a directory: an atomic writer fails there and
+    // leaves the target alone; a plain writeFile would overwrite it.
+    await mkdir(`${file}.${process.pid}.tmp`);
+    await assert.rejects(writeAtomic(file, 'new'));
+    assert.equal(await readFile(file, 'utf8'), 'old');
+    await rm(`${file}.${process.pid}.tmp`, { recursive: true });
+    await writeAtomic(file, 'new');
+    assert.equal(await readFile(file, 'utf8'), 'new');
+    assert.deepEqual(await readdir(dir), ['tile.json']);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('writeAtomic removes its temp file when the rename fails', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'vd-geometry-'));
+  try {
+    const file = path.join(dir, 'tile.json');
+    await mkdir(file); // renaming a file over a directory throws
+    await assert.rejects(writeAtomic(file, 'new'));
+    assert.deepEqual(await readdir(dir), ['tile.json']);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('writeGeometryCache fails on a blocked tile and leaves no temp files', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'vd-geometry-'));
+  try {
+    const districts = readDistricts(districtZip());
+    await mkdir(path.join(dir, 'tiles', '-26.5_28.json'), { recursive: true });
+    await assert.rejects(
+      writeGeometryCache(dir, districts, [], { toleranceDeg: 0.000135 }),
+    );
+    for (const name of await readdir(path.join(dir, 'tiles')))
+      assert.equal(name.endsWith('.tmp'), false, name);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('writeGeometryCache fails before writing when a district is bad', async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'vd-geometry-'));
   try {
     const districts = readDistricts(districtZip());
     await writeGeometryCache(dir, districts, [], { toleranceDeg: 0.000135 });
     const file = path.join(dir, 'tiles', '-26.5_28.json');
     const before = await readFile(file, 'utf8');
-    // Geometry is prepared in memory before any file is touched, so a bad
-    // district fails the run without damaging what is already cached.
     await assert.rejects(
       writeGeometryCache(dir, [{ ...districts[0], rings: null }], [], {
         toleranceDeg: 0.000135,
       }),
     );
     assert.equal(await readFile(file, 'utf8'), before);
-    assert.deepEqual(
-      (await readdir(path.join(dir, 'tiles'))).filter(
-        (n) => !n.endsWith('.json'),
-      ),
-      [],
-    );
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test('a district emptied by simplification is kept from its rounded source and counted', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'vd-geometry-'));
+  try {
+    // Smaller than the 5-decimal precision: rounding collapses every point.
+    const speck = box(10, -30, 10.000001, -29.999999);
+    const zipBytes = zip([
+      ['a.shp', shp([[box(28.1, -26.2, 28.3, -26.1)], [speck]])],
+      ['a.dbf', dbf(DISTRICT_FIELDS, DISTRICT_ROWS.slice(0, 2))],
+    ]);
+    const districts = readDistricts(zipBytes);
+    const summary = await writeGeometryCache(dir, districts, [], {
+      toleranceDeg: 0.000135,
+    });
+    assert.equal(summary.fallbacks, 1);
+    assert.equal(summary.districts, 2);
+    const tile = JSON.parse(
+      await readFile(
+        path.join(dir, 'tiles', `${tileKey(10, -30)}.json`),
+        'utf8',
+      ),
+    );
+    const kept = tile.districts.find((d) => d.vd === '99999012');
+    assert.ok(kept);
+    assert.equal(kept.bbox.every(Number.isFinite), true);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('readDistricts counts null shapes it skips', () => {
+  const zipBytes = zip([
+    ['a.shp', shp([[D1], []])],
+    ['a.dbf', dbf(DISTRICT_FIELDS, DISTRICT_ROWS.slice(0, 2))],
+  ]);
+  const districts = readDistricts(zipBytes);
+  assert.equal(districts.length, 1);
+  assert.equal(districts.skipped, 1);
+});
+
+test('the stale sweep also removes leftover temp files', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'vd-geometry-'));
+  try {
+    const districts = readDistricts(districtZip());
+    await mkdir(path.join(dir, 'tiles'), { recursive: true });
+    await mkdir(path.join(dir, 'stations'), { recursive: true });
+    await writeFile(path.join(dir, 'tiles', '-26.5_28.json.123.tmp'), 'x');
+    await writeFile(path.join(dir, 'stations', 'a.json.9.tmp'), 'x');
+    await writeGeometryCache(dir, districts, [], { toleranceDeg: 0.000135 });
+    for (const sub of ['tiles', 'stations'])
+      for (const name of await readdir(path.join(dir, sub)))
+        assert.equal(name.endsWith('.tmp'), false, name);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('bad zips fail with BAD_ZIP or BAD_SHAPEFILE, keeping the cause internal', () => {
+  const good = districtZip();
+  for (const bad of [
+    Buffer.from('not a zip at all, just text'),
+    good.subarray(0, good.length - 30),
+    good.subarray(0, 40),
+    Buffer.alloc(0),
+  ])
+    assert.throws(() => readDistricts(bad), { code: 'BAD_ZIP' });
+  try {
+    readDistricts(Buffer.from('garbage garbage garbage garbage'));
+  } catch (error) {
+    assert.equal(error.message.includes('garbage'), false);
+    assert.ok(error.cause);
+  }
+  const garbageShp = zip([
+    ['a.shp', Buffer.alloc(120, 7)],
+    ['a.dbf', dbf(DISTRICT_FIELDS, DISTRICT_ROWS.slice(0, 1))],
+  ]);
+  assert.throws(() => readDistricts(garbageShp), { code: 'BAD_SHAPEFILE' });
+  const garbageDbf = zip([
+    ['a.shp', shp([[D1]])],
+    ['a.dbf', Buffer.alloc(40, 1)],
+  ]);
+  assert.throws(() => readDistricts(garbageDbf), { code: 'BAD_SHAPEFILE' });
+});
+
+test('a zip over 200 MiB is rejected before it is read', () => {
+  const huge = Buffer.alloc(200 * 1024 * 1024 + 1);
+  assert.throws(() => readDistricts(huge), { code: 'BAD_ZIP' });
 });
