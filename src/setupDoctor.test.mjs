@@ -272,6 +272,7 @@ test('doctor describes the credential ladder without exposing values', () => {
     OPENAI_API_KEY: { configured: true, source: 'dotenv files' },
     AISSTREAM_API_KEY: { configured: false },
     FIRMS_MAP_KEY: { configured: false },
+    OPENAQ_API_KEY: { configured: false },
     TOMTOM_API_KEY: { configured: false },
     OPENSKY_CLIENT_ID: { configured: false },
     OPENSKY_CLIENT_SECRET: { configured: false },
@@ -334,6 +335,7 @@ test('doctor sends Keychain-backed reports to dev-fresh and describes OpenSky as
       'OPENAI_API_KEY',
       'AISSTREAM_API_KEY',
       'FIRMS_MAP_KEY',
+      'OPENAQ_API_KEY',
       'TOMTOM_API_KEY',
       'OPENSKY_CLIENT_ID',
       'OPENSKY_CLIENT_SECRET',
@@ -375,6 +377,7 @@ test('doctor never calls a dependency-missing setup ready', () => {
       'OPENAI_API_KEY',
       'AISSTREAM_API_KEY',
       'FIRMS_MAP_KEY',
+      'OPENAQ_API_KEY',
       'TOMTOM_API_KEY',
       'OPENSKY_CLIENT_ID',
       'OPENSKY_CLIENT_SECRET',
@@ -429,4 +432,12 @@ test('doctor counts OPENSKY_CREDENTIALS_FILE as OAuth credentials, from the envi
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('doctor lists the OpenAQ key by name, with no Keychain lookup', () => {
+  assert.deepEqual(credential('OPENAQ_API_KEY'), {
+    name: 'OPENAQ_API_KEY',
+    label: 'OpenAQ air quality',
+    keychain: [],
+  });
 });

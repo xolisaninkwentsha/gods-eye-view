@@ -393,3 +393,22 @@ test('key guidance can offer another source that works with a key already set', 
   );
   assert.equal(keySetupWithAlternatives('Needs X', []), 'Needs X');
 });
+
+test('OpenAQ is a free, server-only key that Provider Settings accepts', () => {
+  const entry = KEY_SETUP_KEYS.find((key) => key.id === 'openaq');
+  assert.ok(entry, 'openaq is registered');
+  assert.deepEqual([...entry.envVars], ['OPENAQ_API_KEY']);
+  assert.equal(entry.tier, 'free');
+  assert.equal(entry.getUrl, 'https://explore.openaq.org/register');
+  assert.ok(knownKeySetupEnvVars().has('OPENAQ_API_KEY'));
+  const verdict = validateKeySetupUpdates({ OPENAQ_API_KEY: 'invented-openaq-key' });
+  assert.equal(verdict.ok, true);
+  assert.deepEqual(verdict.updates, { OPENAQ_API_KEY: 'invented-openaq-key' });
+  assert.equal(keySetupStatus({}).keys.find((key) => key.id === 'openaq').set, false);
+  assert.equal(
+    keySetupStatus({ OPENAQ_API_KEY: 'invented-openaq-key' }).keys.find((key) => key.id === 'openaq').set,
+    true,
+  );
+  const example = readFileSync(new URL('../.env.example', import.meta.url), 'utf8');
+  assert.match(example, /^# OPENAQ_API_KEY=$/m, '.env.example documents the variable, commented out');
+});
