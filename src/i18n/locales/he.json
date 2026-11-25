@@ -4699,5 +4699,20 @@
   "air quality|Very Unhealthy": "מאוד לא בריאה",
   "air quality|Hazardous": "מסוכנת",
   "air quality|No recent PM2.5": "אין מדידת PM2.5 עדכנית",
-  "SA air quality (OpenAQ)": "איכות האוויר בדרום אפריקה (OpenAQ)"
+  "SA air quality (OpenAQ)": "איכות האוויר בדרום אפריקה (OpenAQ)",
+  "voting district|Urban": "עירוני",
+  "voting district|Rural": "כפרי",
+  "Ward {ward}": "אזור בחירה {ward}",
+  "No result for this voting district": "אין תוצאה עבור אזור הקלפי הזה",
+  "{n} registered voters": "בוחרים רשומים: {n}",
+  "IEC 2026 results · boundaries via SA-Maps": "תוצאות IEC 2026 · גבולות דרך SA-Maps",
+  "Voting district {vd}": "אזור קלפי {vd}",
+  "Each voting district takes its ward-ballot winner's party colour; a grey outline alone marks a tie or no result.": "כל אזור קלפי צבוע בצבע המפלגה שניצחה בו בהצבעה לאזור הבחירה; קו מתאר אפור ללא מילוי מסמן תיקו או היעדר תוצאה.",
+  "Malformed SA voting districts": "נתוני אזורי הקלפי בדרום אפריקה פגומים",
+  "SA voting districts unavailable": "נתוני אזורי הקלפי בדרום אפריקה אינם זמינים",
+  "No result": "אין תוצאה",
+  "Zoom in to see voting districts": "התקרב כדי לראות אזורי קלפי",
+  "Voting district data not prepared: run node scripts/sa-voting-districts-prepare.mjs": "נתוני אזורי הקלפי לא הוכנו: הרץ node scripts/sa-voting-districts-prepare.mjs",
+  "Too many voting districts here; zoom in further": "יותר מדי אזורי קלפי כאן; התקרב עוד",
+  "SA voting districts 2026": "אזורי קלפי בדרום אפריקה 2026"
 }

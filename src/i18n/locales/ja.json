@@ -4487,5 +4487,20 @@
   "air quality|Very Unhealthy": "非常に不健康",
   "air quality|Hazardous": "危険",
   "air quality|No recent PM2.5": "最近のPM2.5データなし",
-  "SA air quality (OpenAQ)": "南アフリカの大気質（OpenAQ）"
+  "SA air quality (OpenAQ)": "南アフリカの大気質（OpenAQ）",
+  "voting district|Urban": "都市部",
+  "voting district|Rural": "農村部",
+  "Ward {ward}": "選挙区 {ward}",
+  "No result for this voting district": "この投票区の結果はありません",
+  "{n} registered voters": "登録有権者数 {n}人",
+  "IEC 2026 results · boundaries via SA-Maps": "IEC 2026年の結果 · 境界はSA-Maps経由",
+  "Voting district {vd}": "投票区 {vd}",
+  "Each voting district takes its ward-ballot winner's party colour; a grey outline alone marks a tie or no result.": "各投票区は、選挙区票で最多得票の政党の色で塗られます。灰色の輪郭だけの場合は同数または結果なしです。",
+  "Malformed SA voting districts": "南アフリカの投票区データが不正な形式です",
+  "SA voting districts unavailable": "南アフリカの投票区データは利用できません",
+  "No result": "結果なし",
+  "Zoom in to see voting districts": "ズームインすると投票区が表示されます",
+  "Voting district data not prepared: run node scripts/sa-voting-districts-prepare.mjs": "投票区データが準備されていません。node scripts/sa-voting-districts-prepare.mjsを実行してください",
+  "Too many voting districts here; zoom in further": "この範囲は投票区が多すぎます。さらにズームインしてください",
+  "SA voting districts 2026": "南アフリカ投票区 2026"
 }

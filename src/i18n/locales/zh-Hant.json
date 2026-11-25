@@ -4487,5 +4487,20 @@
   "air quality|Very Unhealthy": "非常不健康",
   "air quality|Hazardous": "危險",
   "air quality|No recent PM2.5": "無近期 PM2.5 數據",
-  "SA air quality (OpenAQ)": "南非空氣質量（OpenAQ）"
+  "SA air quality (OpenAQ)": "南非空氣質量（OpenAQ）",
+  "voting district|Urban": "城市",
+  "voting district|Rural": "農村",
+  "Ward {ward}": "選區 {ward}",
+  "No result for this voting district": "該投票區無結果",
+  "{n} registered voters": "登記選民 {n} 人",
+  "IEC 2026 results · boundaries via SA-Maps": "IEC 2026 年結果 · 邊界來自 SA-Maps",
+  "Voting district {vd}": "投票區 {vd}",
+  "Each voting district takes its ward-ballot winner's party colour; a grey outline alone marks a tie or no result.": "每個投票區按選區選票得票最多的政黨著色；僅有灰色輪廓表示持平或無結果。",
+  "Malformed SA voting districts": "南非投票區數據格式錯誤",
+  "SA voting districts unavailable": "南非投票區數據不可用",
+  "No result": "無結果",
+  "Zoom in to see voting districts": "放大地圖以查看投票區",
+  "Voting district data not prepared: run node scripts/sa-voting-districts-prepare.mjs": "投票區數據未準備：請運行 node scripts/sa-voting-districts-prepare.mjs",
+  "Too many voting districts here; zoom in further": "此處投票區過多，請進一步放大",
+  "SA voting districts 2026": "南非投票區 2026"
 }

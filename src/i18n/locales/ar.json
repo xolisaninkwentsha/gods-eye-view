@@ -5017,5 +5017,20 @@
   "air quality|Very Unhealthy": "غير صحية جدًا",
   "air quality|Hazardous": "خطرة",
   "air quality|No recent PM2.5": "لا توجد قراءة PM2.5 حديثة",
-  "SA air quality (OpenAQ)": "جودة الهواء في جنوب أفريقيا (OpenAQ)"
+  "SA air quality (OpenAQ)": "جودة الهواء في جنوب أفريقيا (OpenAQ)",
+  "voting district|Urban": "حضرية",
+  "voting district|Rural": "ريفية",
+  "Ward {ward}": "الدائرة {ward}",
+  "No result for this voting district": "لا توجد نتيجة لمنطقة الاقتراع هذه",
+  "{n} registered voters": "الناخبون المسجلون: {n}",
+  "IEC 2026 results · boundaries via SA-Maps": "نتائج IEC لعام 2026 · الحدود عبر SA-Maps",
+  "Voting district {vd}": "منطقة الاقتراع {vd}",
+  "Each voting district takes its ward-ballot winner's party colour; a grey outline alone marks a tie or no result.": "تأخذ كل منطقة اقتراع لون الحزب الفائز فيها في اقتراع الدائرة؛ والمخطط الرمادي دون تعبئة يعني تعادلًا أو عدم وجود نتيجة.",
+  "Malformed SA voting districts": "بيانات مناطق الاقتراع في جنوب أفريقيا غير صالحة",
+  "SA voting districts unavailable": "بيانات مناطق الاقتراع في جنوب أفريقيا غير متاحة",
+  "No result": "لا نتيجة",
+  "Zoom in to see voting districts": "قرّب الخريطة لرؤية مناطق الاقتراع",
+  "Voting district data not prepared: run node scripts/sa-voting-districts-prepare.mjs": "بيانات مناطق الاقتراع غير مُعدّة: شغّل node scripts/sa-voting-districts-prepare.mjs",
+  "Too many voting districts here; zoom in further": "مناطق الاقتراع هنا كثيرة جدًا؛ قرّب الخريطة أكثر",
+  "SA voting districts 2026": "مناطق الاقتراع في جنوب أفريقيا 2026"
 }

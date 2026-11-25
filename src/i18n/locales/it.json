@@ -4699,5 +4699,20 @@
   "air quality|Very Unhealthy": "Molto malsana",
   "air quality|Hazardous": "Pericolosa",
   "air quality|No recent PM2.5": "Nessun valore PM2.5 recente",
-  "SA air quality (OpenAQ)": "Qualità dell'aria del Sudafrica (OpenAQ)"
+  "SA air quality (OpenAQ)": "Qualità dell'aria del Sudafrica (OpenAQ)",
+  "voting district|Urban": "Urbana",
+  "voting district|Rural": "Rurale",
+  "Ward {ward}": "Collegio {ward}",
+  "No result for this voting district": "Nessun risultato per questa sezione elettorale",
+  "{n} registered voters": "Elettori iscritti: {n}",
+  "IEC 2026 results · boundaries via SA-Maps": "Risultati IEC 2026 · confini tramite SA-Maps",
+  "Voting district {vd}": "Sezione elettorale {vd}",
+  "Each voting district takes its ward-ballot winner's party colour; a grey outline alone marks a tie or no result.": "Ogni sezione elettorale prende il colore del partito vincitore nel voto di collegio; un contorno grigio senza riempimento indica parità o nessun risultato.",
+  "Malformed SA voting districts": "Dati sulle sezioni elettorali del Sudafrica non validi",
+  "SA voting districts unavailable": "Dati sulle sezioni elettorali del Sudafrica non disponibili",
+  "No result": "Nessun risultato",
+  "Zoom in to see voting districts": "Ingrandisci per vedere le sezioni elettorali",
+  "Voting district data not prepared: run node scripts/sa-voting-districts-prepare.mjs": "Dati delle sezioni elettorali non preparati: esegui node scripts/sa-voting-districts-prepare.mjs",
+  "Too many voting districts here; zoom in further": "Troppe sezioni elettorali qui; ingrandisci ancora",
+  "SA voting districts 2026": "Sezioni elettorali del Sudafrica 2026"
 }

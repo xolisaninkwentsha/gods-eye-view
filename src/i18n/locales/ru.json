@@ -4805,5 +4805,20 @@
   "air quality|Very Unhealthy": "Очень вредное для здоровья",
   "air quality|Hazardous": "Опасное",
   "air quality|No recent PM2.5": "Нет свежих данных PM2.5",
-  "SA air quality (OpenAQ)": "Качество воздуха в ЮАР (OpenAQ)"
+  "SA air quality (OpenAQ)": "Качество воздуха в ЮАР (OpenAQ)",
+  "voting district|Urban": "Городской",
+  "voting district|Rural": "Сельский",
+  "Ward {ward}": "Округ {ward}",
+  "No result for this voting district": "Нет результата по этому избирательному участку",
+  "{n} registered voters": "Зарегистрированных избирателей: {n}",
+  "IEC 2026 results · boundaries via SA-Maps": "Результаты IEC 2026 · границы через SA-Maps",
+  "Voting district {vd}": "Избирательный участок {vd}",
+  "Each voting district takes its ward-ballot winner's party colour; a grey outline alone marks a tie or no result.": "Каждый избирательный участок окрашен в цвет партии, победившей на нём по окружному бюллетеню; серый контур без заливки означает ничью или отсутствие результата.",
+  "Malformed SA voting districts": "Некорректные данные об избирательных участках ЮАР",
+  "SA voting districts unavailable": "Данные об избирательных участках ЮАР недоступны",
+  "No result": "Нет результата",
+  "Zoom in to see voting districts": "Приблизьте карту, чтобы увидеть избирательные участки",
+  "Voting district data not prepared: run node scripts/sa-voting-districts-prepare.mjs": "Данные избирательных участков не подготовлены: выполните node scripts/sa-voting-districts-prepare.mjs",
+  "Too many voting districts here; zoom in further": "Здесь слишком много избирательных участков; приблизьте карту ещё",
+  "SA voting districts 2026": "Избирательные участки ЮАР 2026"
 }

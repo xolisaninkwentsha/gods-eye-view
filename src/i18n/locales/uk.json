@@ -4805,5 +4805,20 @@
   "air quality|Very Unhealthy": "Дуже шкідлива для здоровʼя",
   "air quality|Hazardous": "Небезпечна",
   "air quality|No recent PM2.5": "Немає свіжих даних PM2.5",
-  "SA air quality (OpenAQ)": "Якість повітря в ПАР (OpenAQ)"
+  "SA air quality (OpenAQ)": "Якість повітря в ПАР (OpenAQ)",
+  "voting district|Urban": "Міська",
+  "voting district|Rural": "Сільська",
+  "Ward {ward}": "Округ {ward}",
+  "No result for this voting district": "Немає результату для цієї виборчої дільниці",
+  "{n} registered voters": "Зареєстрованих виборців: {n}",
+  "IEC 2026 results · boundaries via SA-Maps": "Результати IEC 2026 · межі через SA-Maps",
+  "Voting district {vd}": "Виборча дільниця {vd}",
+  "Each voting district takes its ward-ballot winner's party colour; a grey outline alone marks a tie or no result.": "Кожну виборчу дільницю зафарбовано кольором партії, що перемогла на ній за окружним бюлетенем; сірий контур без заливки означає нічию або відсутність результату.",
+  "Malformed SA voting districts": "Некоректні дані про виборчі дільниці ПАР",
+  "SA voting districts unavailable": "Дані про виборчі дільниці ПАР недоступні",
+  "No result": "Немає результату",
+  "Zoom in to see voting districts": "Наблизьте карту, щоб побачити виборчі дільниці",
+  "Voting district data not prepared: run node scripts/sa-voting-districts-prepare.mjs": "Дані виборчих дільниць не підготовлено: виконайте node scripts/sa-voting-districts-prepare.mjs",
+  "Too many voting districts here; zoom in further": "Тут забагато виборчих дільниць; наблизьте карту ще",
+  "SA voting districts 2026": "Виборчі дільниці ПАР 2026"
 }
