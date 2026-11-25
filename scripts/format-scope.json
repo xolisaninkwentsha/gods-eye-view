@@ -1794,6 +1794,8 @@
   "server/providers/saVotingDistricts/prepare/resultsStep.test.mjs",
   "server/providers/saVotingDistricts/provider.test.mjs",
   "scripts/sa-crime-prepare.mjs",
+  "server/providers/saCrime/importGraph.test.mjs",
+  "server/providers/saCrime/provider.test.mjs",
   "server/providers/saCrime/prepare/cli.test.mjs",
   "server/providers/saCrime/prepare/boundaries.js",
   "server/providers/saCrime/prepare/boundaries.test.mjs",
