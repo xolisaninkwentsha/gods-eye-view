@@ -4471,7 +4471,7 @@
   "Data via OpenAQ": "數據經由 OpenAQ",
   "Unnamed station": "未命名站點",
   "Latest PM2.5 from OpenAQ stations, coloured by the US EPA categories (not a South African index). A white ring marks a reference monitor.": "來自 OpenAQ 站點的最新 PM2.5 數值，按 US EPA 類別著色（並非南非指數）。白色圓環表示參考級監測站。",
-  "Open the licence: {title}": "打開許可證：{title}",
+  "Open the licence: {title}": "打開許可協議：{title}",
   "Malformed SA air quality": "南非空氣質量數據格式錯誤",
   "SA air quality unavailable": "南非空氣質量數據不可用",
   "Showing the last readings; the latest refresh failed": "正在顯示上次的讀數；最近一次刷新失敗",
