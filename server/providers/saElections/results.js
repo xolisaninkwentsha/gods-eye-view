@@ -277,3 +277,6 @@ export function councilOutcome(council, seats) {
     seatCheck: 'unchecked',
   };
 }
+
+// Shared with the voting-districts prepare step, so both read the CSV the same way.
+export { REQUIRED as REQUIRED_COLUMNS, num as csvNumber, add as addTo };

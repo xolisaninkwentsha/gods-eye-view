@@ -124,13 +124,14 @@ async function* splitLines(text) {
 /**
  * Streams one province CSV straight into the tally: bytes are counted as they arrive (80 MiB
  * cap), decoded, split into lines and aggregated. The body is never buffered whole or written
- * to disk. Any failure cancels the download.
+ * to disk. Any failure cancels the download. `aggregate` (records in, result out) replaces the
+ * ward and council tally for callers that sum the same CSV another way.
  * @param {string} code
  * @returns {Promise<ProvinceTally>}
  */
 export async function streamProvince(
   code,
-  { fetchImpl = defaultFetch, signal } = {},
+  { fetchImpl = defaultFetch, signal, aggregate = aggregateProvince } = {},
 ) {
   const combined = withTimeout(signal, CSV_TIMEOUT_MS);
   const response = await iecFetch(provinceCsvUrl(code), {
@@ -156,7 +157,7 @@ export async function streamProvince(
   const text = response.body
     .pipeThrough(counted, { signal: combined })
     .pipeThrough(new TextDecoderStream());
-  return aggregateProvince(csvRecords(splitLines(text)));
+  return aggregate(csvRecords(splitLines(text)));
 }
 
 /**
