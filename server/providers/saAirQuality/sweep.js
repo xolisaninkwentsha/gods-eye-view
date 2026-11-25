@@ -93,7 +93,12 @@ function locationFromJson(raw) {
       .slice(0, 3)
       .map((l) => ({
         name: l.name.slice(0, 120),
-        url: typeof l.url === 'string' ? l.url.slice(0, 200) : '',
+        attribution:
+          typeof l.attribution === 'string' ? l.attribution.slice(0, 120) : '',
+        url:
+          typeof l.url === 'string' && /^https:\/\/\S+$/i.test(l.url)
+            ? l.url.slice(0, 200)
+            : '',
       })),
     lastAt: raw.lastAt,
     sensors,
@@ -581,8 +586,9 @@ export function createSweeper({
   /** Numbers and provider names only. */
   function counts() {
     const list = freshList();
-    const byProvider = {};
-    const byParameterUnit = {};
+    // No prototype: a provider named `constructor` or `__proto__` is a key.
+    const byProvider = Object.create(null);
+    const byParameterUnit = Object.create(null);
     let monitors = 0;
     let sensors = 0;
     for (const loc of list) {

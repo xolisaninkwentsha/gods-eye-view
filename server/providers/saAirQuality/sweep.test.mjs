@@ -20,7 +20,7 @@ const T0 = Date.UTC(2026, 10, 25, 6, 0, 0);
 const iso = (ms) => new Date(ms).toISOString();
 
 /** `count` stations, ids 9001.., each with a pm25 and a no2 sensor. */
-function world({ count = 3, lastAges = {} } = {}) {
+function world({ count = 3, lastAges = {}, providerNames = null } = {}) {
   const w = {
     clock: { now: T0 },
     calls: [],
@@ -32,12 +32,24 @@ function world({ count = 3, lastAges = {} } = {}) {
   const results = ids.map((id, i) => ({
     id,
     name: `Example Ridge Monitor ${i}`,
-    provider: { name: i % 2 ? 'Example Network' : 'Sample Agency' },
+    provider: {
+      name: providerNames
+        ? providerNames[i % providerNames.length]
+        : i % 2
+          ? 'Example Network'
+          : 'Sample Agency',
+    },
     isMonitor: i % 2 === 0,
     coordinates: { latitude: -26 - i / 10, longitude: 28 + i / 10 },
     datetimeLast: { utc: iso(T0 - (lastAges[id] ?? HOUR)) },
     licenses: [
-      { name: 'CC BY 4.0', attribution: { url: 'https://example.invalid/l' } },
+      {
+        name: 'CC BY 4.0',
+        attribution: {
+          name: 'Example Agency',
+          url: 'https://example.invalid/l',
+        },
+      },
     ],
     sensors: [
       { id: id * 10 + 1, parameter: { name: 'pm25', units: 'µg/m³' } },
@@ -452,7 +464,7 @@ test('counts are numbers and provider names only', async (t) => {
   cleanup(t, h);
   await h.sweeper.cycle();
   const counts = h.sweeper.counts();
-  assert.deepEqual(counts, {
+  assert.deepEqual(JSON.parse(JSON.stringify(counts)), {
     locations: 4,
     reporting24h: 4,
     byProvider: { 'Sample Agency': 2, 'Example Network': 2 },
@@ -487,7 +499,13 @@ test('the snapshot carries the station fields and the 24 h readings', async (t) 
       lon: 28,
       provider: 'Sample Agency',
       isMonitor: true,
-      licences: [{ name: 'CC BY 4.0', url: 'https://example.invalid/l' }],
+      licences: [
+        {
+          name: 'CC BY 4.0',
+          attribution: 'Example Agency',
+          url: 'https://example.invalid/l',
+        },
+      ],
       readings: {
         pm25: { value: 12.5, units: 'µg/m³', at: iso(T0 - HOUR) },
         no2: { value: 8, units: 'ppb', at: iso(T0 - HOUR) },
@@ -632,4 +650,93 @@ test('the default key is OPENAQ_API_KEY, read afresh each cycle', async (t) => {
   await sweeper.cycle();
   assert.equal(w.calls[0].headers['X-API-Key'], KEY);
   assert.equal(sweeper.snapshot().status.state, 'ok');
+});
+
+test('provider names that are object keys are counted as names', async (t) => {
+  const names = ['constructor', 'toString', '__proto__', 'hasOwnProperty'];
+  const w = world({ count: 8, providerNames: names });
+  const h = await harness(w);
+  cleanup(t, h);
+  await h.sweeper.cycle();
+  const { byProvider } = h.sweeper.counts();
+  const copy = JSON.parse(JSON.stringify(byProvider));
+  assert.deepEqual(Object.keys(copy).sort(), [...names].sort());
+  for (const name of names) assert.equal(byProvider[name], 2, name);
+  assert.equal(Object.getPrototypeOf(byProvider), null);
+  assert.equal(JSON.stringify(h.sweeper.counts()).includes('NaN'), false);
+});
+
+test('every ten requests the request log is flushed, before the pass ends', async (t) => {
+  const w = world({ count: 15 });
+  const h = await harness(w);
+  cleanup(t, h);
+  let seen = null;
+  const inner = w.fetchImpl;
+  w.fetchImpl = async (url, init) => {
+    // The call after the tenth latest request: the pass is still going.
+    if (w.calls.length === 12)
+      seen = JSON.parse(await readFile(path.join(h.dir, 'sweep.json'), 'utf8'));
+    return inner(url, init);
+  };
+  const sweeper = createSweeper({
+    key: () => KEY,
+    fetchImpl: (...args) => w.fetchImpl(...args),
+    now: () => w.clock.now,
+    cacheDir: h.dir,
+    log: { warn() {} },
+    sleep: async () => {},
+  });
+  cleanup(t, { sweeper });
+  await sweeper.cycle();
+  assert.ok(seen, 'the file existed mid-pass');
+  // One locations call, then ten latest calls: eleven requests flushed.
+  assert.equal(seen.requestLog.length, 11);
+  assert.equal(seen.sweptAt, null);
+  assert.equal(seen.cursor, 9010);
+});
+
+test('a stop mid-pass, under the cap, keeps the request log for the next start', async (t) => {
+  const w = world({ count: 6 });
+  const inner = w.fetchImpl;
+  let hung = false;
+  w.fetchImpl = (url, init) => {
+    if (w.calls.length === 3 && !hung) {
+      hung = true;
+      w.calls.push({
+        url: String(url),
+        at: w.clock.now,
+        headers: init.headers,
+        redirect: init.redirect,
+        path: new URL(String(url)).pathname,
+      });
+      return new Promise((_resolve, reject) =>
+        init.signal.addEventListener('abort', () =>
+          reject(new DOMException('aborted', 'AbortError')),
+        ),
+      );
+    }
+    return inner(url, init);
+  };
+  const h = await harness(w, { perHour: 100 });
+  cleanup(t, h);
+  const running = h.sweeper.cycle();
+  while (w.calls.length < 4) await new Promise((r) => setImmediate(r));
+  await h.sweeper.stop();
+  await running;
+  assert.equal(w.calls.length, 4);
+  const saved = JSON.parse(
+    await readFile(path.join(h.dir, 'sweep.json'), 'utf8'),
+  );
+  assert.equal(saved.requestLog.length, 4);
+
+  // The restart holds the four requests: a cap of four leaves it none.
+  const second = await harness(w, { perHour: 4, cacheDir: h.dir });
+  cleanup(t, { sweeper: second.sweeper });
+  await second.sweeper.cycle();
+  assert.equal(
+    w.calls.length,
+    4,
+    'inherited log keeps the restart inside the cap',
+  );
+  await second.sweeper.stop();
 });

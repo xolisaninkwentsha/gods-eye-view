@@ -20,6 +20,7 @@ export function saAirQualityProxy({
   fsImpl = fs.promises,
   log = console,
   key = () => process.env.OPENAQ_API_KEY,
+  limits = {}, // sweeper budgets, for tests
 } = {}) {
   const allow = makeRateLimiter({
     windowMs: 60_000,
@@ -27,7 +28,15 @@ export function saAirQualityProxy({
     globalMax: 600,
     now,
   });
-  const sweeper = createSweeper({ key, fetchImpl, now, cacheDir, fsImpl, log });
+  const sweeper = createSweeper({
+    key,
+    fetchImpl,
+    now,
+    cacheDir,
+    fsImpl,
+    log,
+    ...limits,
+  });
 
   async function handler(req, res) {
     const json = (status, value, stale = false) => {
@@ -41,6 +50,7 @@ export function saAirQualityProxy({
       });
       res.end(JSON.stringify(value));
     };
+    // Keyless gate: a request neither spends nor reveals the OpenAQ key.
     if (admitSameSiteKeyless(req, res)) return;
     if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' });
     const route = (req.url || '/').split('?')[0];
@@ -70,9 +80,8 @@ export function saAirQualityProxy({
     }
   }
 
-  const stop = () => {
-    void sweeper.stop();
-  };
+  // Returned so Vite can await the final flush of the request log.
+  const stop = () => sweeper.stop();
 
   function install(server) {
     server.middlewares.use('/api/sa-air-quality', handler);

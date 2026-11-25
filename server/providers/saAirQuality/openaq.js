@@ -146,9 +146,10 @@ function normaliseLicences(licenses) {
   for (const licence of Array.isArray(licenses) ? licenses : []) {
     if (!isObject(licence) || out.length >= MAX_LICENCES) continue;
     const name = text(licence.name);
+    const attribution = text(licence.attribution?.name);
     const link = text(licence.attribution?.url, URL_CAP);
-    const url = /^https?:\/\/\S+$/i.test(link) ? link : '';
-    if (name || url) out.push({ name, url });
+    const url = /^https:\/\/\S+$/i.test(link) ? link : '';
+    if (name || attribution || url) out.push({ name, attribution, url });
   }
   return out;
 }

@@ -21,7 +21,10 @@ const location = (over = {}) => ({
   coordinates: { latitude: -26.1, longitude: 28.1 },
   datetimeLast: { utc: iso(NOW - 3_600_000) },
   licenses: [
-    { name: 'CC BY 4.0', attribution: { url: 'https://example.invalid/a' } },
+    {
+      name: 'CC BY 4.0',
+      attribution: { name: 'Example Agency', url: 'https://example.invalid/a' },
+    },
   ],
   sensors: [
     { id: 11, parameter: { name: 'pm25', units: 'µg/m³' } },
@@ -185,7 +188,11 @@ test('normaliseLocations keeps fresh in-box locations with the four parameters',
   assert.equal(loc.provider, 'Example Network');
   assert.equal(loc.isMonitor, true);
   assert.deepEqual(loc.licences, [
-    { name: 'CC BY 4.0', url: 'https://example.invalid/a' },
+    {
+      name: 'CC BY 4.0',
+      attribution: 'Example Agency',
+      url: 'https://example.invalid/a',
+    },
   ]);
   // The `co` sensor is not one of the four.
   assert.deepEqual(
@@ -232,10 +239,16 @@ test('normaliseLocations caps strings, strips control characters and keeps only 
               { name: 'ok', attribution: { url: 'javascript:alert(1)' } },
               {
                 name: 'two',
-                attribution: { url: 'https://example.invalid/b' },
+                attribution: {
+                  name: `Example\u0001 ${'a'.repeat(300)}`,
+                  url: 'https://example.invalid/b',
+                },
+              },
+              {
+                name: 'three',
+                attribution: { url: 'http://example.invalid/c' },
               },
               {},
-              { name: 'three' },
               { name: 'four' },
             ],
           }),
@@ -250,6 +263,11 @@ test('normaliseLocations caps strings, strips control characters and keeps only 
   assert.equal(loc.licences.length, 3);
   assert.equal(loc.licences[0].url, '');
   assert.equal(loc.licences[1].url, 'https://example.invalid/b');
+  assert.equal(loc.licences[1].attribution.length, 120);
+  assert.ok(!loc.licences[1].attribution.includes('\u0001'));
+  assert.equal(loc.licences[0].attribution, '');
+  // https only: a plain http link is not kept.
+  assert.equal(loc.licences[2].url, '');
 });
 
 test('normaliseLocations merges pages and keeps one entry per id', () => {

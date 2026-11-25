@@ -18,6 +18,8 @@ function upstream() {
     calls: [],
     readingAge: HOUR,
     status: 200,
+    hang: false, // a fetch that waits to be aborted
+    signals: [],
   };
   state.fetchImpl = async (url, init) => {
     const u = new URL(String(url));
@@ -26,6 +28,13 @@ function upstream() {
       headers: init.headers,
       redirect: init.redirect,
     });
+    state.signals.push(init.signal);
+    if (state.hang)
+      return new Promise((_resolve, reject) =>
+        init.signal.addEventListener('abort', () =>
+          reject(new DOMException('aborted', 'AbortError')),
+        ),
+      );
     if (state.status !== 200)
       return new Response('no', { status: state.status });
     if (u.pathname === '/v3/locations')
@@ -42,7 +51,15 @@ function upstream() {
               longitude: 28.0 + (id - 9001) / 10,
             },
             datetimeLast: { utc: iso(T0 - HOUR) },
-            licenses: [],
+            licenses: [
+              {
+                name: 'CC BY 4.0',
+                attribution: {
+                  name: 'Example Agency',
+                  url: 'https://example.invalid/l',
+                },
+              },
+            ],
             sensors: [
               { id: id * 10 + 1, parameter: { name: 'pm25', units: 'µg/m³' } },
             ],
@@ -65,7 +82,12 @@ function upstream() {
   return state;
 }
 
-async function harness({ up = upstream(), key = KEY, httpServer } = {}) {
+async function harness({
+  up = upstream(),
+  key = KEY,
+  httpServer,
+  limits,
+} = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), 'gev-sa-aq-route-'));
   const logs = [];
   const keyRef = { value: key };
@@ -74,6 +96,7 @@ async function harness({ up = upstream(), key = KEY, httpServer } = {}) {
     cacheDir: dir,
     now: () => up.clock.now,
     key: () => keyRef.value,
+    ...(limits ? { limits } : {}),
     log: { warn: (...args) => logs.push(args.join(' ')) },
   });
   assert.equal(plugin.name, 'sa-air-quality');
@@ -178,7 +201,13 @@ test('the first request starts the sweep; stations follow once it is done', asyn
     lon: 28,
     provider: 'Sample Agency',
     isMonitor: true,
-    licences: [],
+    licences: [
+      {
+        name: 'CC BY 4.0',
+        attribution: 'Example Agency',
+        url: 'https://example.invalid/l',
+      },
+    ],
     readings: { pm25: { value: 14, units: 'µg/m³', at: iso(T0 - HOUR) } },
   });
   for (const call of h.up.calls) {
@@ -189,7 +218,7 @@ test('the first request starts the sweep; stations follow once it is done', asyn
   assert.ok(!res.raw.includes(KEY));
   assert.deepEqual(h.logs, []);
   const files = await readdir(h.dir);
-  for (const name of files)
+  for (const name of files.filter((n) => !n.endsWith('.tmp')))
     assert.ok(!(await readFile(path.join(h.dir, name), 'utf8')).includes(KEY));
 });
 
@@ -277,4 +306,51 @@ test('closing the server stops the sweeper; the stop hooks are idempotent', asyn
   await new Promise((r) => setTimeout(r, 30));
   assert.equal(h.up.calls.length, made);
   assert.equal(httpServer.listenerCount('close'), 0);
+});
+
+const savedLog = async (dir) => {
+  try {
+    return JSON.parse(await readFile(path.join(dir, 'sweep.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+};
+
+for (const how of ['close', 'closeBundle']) {
+  test(`${how} aborts a request in flight and keeps it in the saved request log`, async (t) => {
+    const up = upstream();
+    up.hang = true;
+    const httpServer = new EventEmitter();
+    const h = await harness({ up, httpServer });
+    cleanup(t, h);
+    await h.request();
+    await settle(() => up.signals.length === 1);
+    assert.equal(up.signals[0].aborted, false);
+    if (how === 'close') httpServer.emit('close');
+    else await h.plugin.closeBundle();
+    await settle(() => up.signals[0].aborted);
+    // The request was made, so the restart must count it against the cap.
+    await settle(async () => (await savedLog(h.dir))?.requestLog?.length === 1);
+    const saved = await savedLog(h.dir);
+    assert.ok(!JSON.stringify(saved).includes(KEY));
+    assert.equal(up.signals.length, 1, 'no request after the close');
+  });
+}
+
+test('close interrupts the wait for the per-minute budget', async (t) => {
+  const httpServer = new EventEmitter();
+  // One request a minute, and the clock never moves: the second request
+  // sleeps on the real timer, as in production.
+  const h = await harness({ httpServer, limits: { perMinute: 1 } });
+  cleanup(t, h);
+  await h.request();
+  await settle(() => h.up.calls.length === 1);
+  await settle(async () => (await savedLog(h.dir))?.requestLog?.length === 1);
+  const stopped = h.plugin.closeBundle();
+  const outcome = await Promise.race([
+    stopped.then(() => 'stopped'),
+    new Promise((r) => setTimeout(() => r('still waiting'), 3000)),
+  ]);
+  assert.equal(outcome, 'stopped');
+  assert.equal(h.up.calls.length, 1);
 });
