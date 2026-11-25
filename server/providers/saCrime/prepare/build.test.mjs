@@ -96,12 +96,14 @@ test('joins matched, workbook-only and shape-only', () => {
   assert.deepEqual(only.bbox, [47, -26.2, 47.2, -26.1]);
   assert.ok(Array.isArray(north.rings[0][0]));
   assert.deepEqual(cache.unmatched, {
-    workbookOnly: ['Test Lonely'],
-    shapeOnly: ['Test Shapeonly'],
+    workbookOnly: 1,
+    shapeOnly: 1,
   });
   assert.deepEqual(cache.stations, [
     { name: 'Test North', lon: 28.12346, lat: -26.15 },
   ]);
+  assert.equal(report.workbookOnly, cache.unmatched.workbookOnly);
+  assert.equal(report.shapeOnly, cache.unmatched.shapeOnly);
   assert.deepEqual(report, {
     workbookStations: 20,
     shapes: 20,

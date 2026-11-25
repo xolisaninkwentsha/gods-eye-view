@@ -133,7 +133,9 @@ async function main() {
   t = performance.now();
   const written = await writeCrimeCache(out, cache);
   console.log(`file: ${written.bytes} bytes, written in ${seconds(t)}s`);
-  console.log(`rss peak ${Math.round(process.memoryUsage().rss / 1048576)} MB`);
+  console.log(
+    `rss at end ${Math.round(process.memoryUsage().rss / 1048576)} MB`,
+  );
 }
 
 main().catch((error) => {

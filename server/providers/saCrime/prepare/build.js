@@ -49,25 +49,25 @@ export function buildCrimeCache({
 }) {
   const { stations } = workbook;
   const precinctKeys = new Set(boundaries.precincts.map((p) => p.key));
-  const workbookOnly = [];
+  let workbookOnly = 0;
   let matched = 0;
   for (const [key, station] of stations)
     if (precinctKeys.has(key)) matched++;
-    else workbookOnly.push(station.name);
+    else workbookOnly++;
   if (matched * 20 < stations.size * 19)
     throw fail(
       'LOW_COVERAGE',
       `${matched} of ${stations.size} workbook stations match a precinct; need 95%`,
     );
 
-  const shapeOnly = [];
+  let shapeOnly = 0;
   const precincts = [];
   let vertices = 0;
   for (const precinct of boundaries.precincts) {
     const rings = simplifyDistrict(precinct.rings, toleranceDeg);
     if (!rings.length) continue;
     const station = stations.get(precinct.key);
-    if (!station) shapeOnly.push(precinct.name);
+    if (!station) shapeOnly++;
     for (const polygon of rings)
       for (const ring of polygon) vertices += ring.length;
     precincts.push({
@@ -100,8 +100,8 @@ export function buildCrimeCache({
     workbookStations: stations.size,
     shapes: precincts.length,
     matched,
-    workbookOnly: workbookOnly.length,
-    shapeOnly: shapeOnly.length,
+    workbookOnly: cache.unmatched.workbookOnly,
+    shapeOnly: cache.unmatched.shapeOnly,
     vertices,
   };
   return { cache, report };

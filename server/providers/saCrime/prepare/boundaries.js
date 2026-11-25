@@ -195,6 +195,7 @@ export function readBoundaries(zipBuffer) {
     }
     const key = stationKey(polygons.names[i]);
     if (seen.has(key)) {
+      // `duplicates` counts repeats across both sets (precincts and points).
       dropped.duplicates++;
       return;
     }

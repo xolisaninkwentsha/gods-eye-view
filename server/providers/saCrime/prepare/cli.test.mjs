@@ -113,7 +113,7 @@ test('the CLI writes the cache and prints counts, never station names', async ()
     assert.match(text, /categories: 6 \(5 aggregate\)/);
     assert.match(text, /stations: 2/);
     assert.match(text, /matched 2, workbook-only 0, shape-only 0/);
-    assert.match(text, /rss peak \d+ MB/);
+    assert.match(text, /rss at end \d+ MB/);
     assert.deepEqual(await readdir(out), ['sa-crime.json']);
     const cache = JSON.parse(
       await readFile(path.join(out, 'sa-crime.json'), 'utf8'),
