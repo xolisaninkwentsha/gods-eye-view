@@ -46,7 +46,7 @@ test('catalogs construct distinct layers and classification from their supplied 
     signal: b.signal,
     surface: fixtureSurface(b.signal),
   });
-  assert.equal(first.layers.length, 52);
+  assert.equal(first.layers.length, 53);
   assert.ok(first.get('local-adsb'), 'Local ADS-B is registered');
   assert.deepEqual(
     first.metadata.find(({ id }) => id === 'osm-places'),
@@ -85,6 +85,7 @@ test('catalogs construct distinct layers and classification from their supplied 
   assert.ok(first.get('sa-schools'));
   assert.ok(first.get('sa-air-quality'));
   assert.ok(first.get('sa-voting-districts'));
+  assert.ok(first.get('sa-crime'));
   assert.ok(first.get('sa-population'));
   assert.ok(first.get('sa-earthquakes'));
   assert.ok(first.get('sa-districts-2026'));
@@ -189,7 +190,7 @@ test('Mapillary can be omitted or replaced without changing catalog membership',
     surface: fixtureSurface(lifetime.signal),
   };
   const catalog = createApplicationCatalog(options);
-  assert.equal(catalog.layers.length, 52);
+  assert.equal(catalog.layers.length, 53);
   assert.deepEqual(catalog.get('street-level').providerIds, []);
   assert.equal(
     catalogControlServices(catalog).streetLevelLayer,

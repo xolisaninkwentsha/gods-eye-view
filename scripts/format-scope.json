@@ -1807,6 +1807,7 @@
   "server/providers/saCrime/prepare/xlsxFixture.mjs",
   "src/layers/saCrime/cards.test.mjs",
   "src/layers/saCrime/categories.test.mjs",
+  "src/layers/saCrime/layer.test.mjs",
   "src/layers/saCrime/legend.test.mjs",
   "src/layers/saCrime/records.test.mjs",
   "src/layers/saCrime/source.test.mjs",

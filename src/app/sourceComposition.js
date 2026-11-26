@@ -69,6 +69,7 @@ export const CATALOG_SOURCE_CONTRACTS = Object.freeze({
   'sa-schools': contract(['sa-schools'], ['getSnapshot']),
   'sa-air-quality': contract(['sa-air-quality'], ['getSnapshot']),
   'sa-voting-districts': contract(['sa-voting-districts'], ['getView']),
+  'sa-crime': contract(['sa-crime'], ['getAll']),
   news: contract(['news'], ['getHotspots', 'getFeed', 'getOutline']),
   'wildlife-sightings': contract(['wildlife-sightings'], ['getSnapshot']),
   cables: contract(['telegeography-submarine-cables'], ['fetch']),

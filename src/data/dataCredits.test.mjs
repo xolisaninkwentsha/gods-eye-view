@@ -526,3 +526,15 @@ test('the South African voting districts credit names SA-Maps and the IEC, for p
     'https://results.elections.org.za/',
   ]);
 });
+
+test('the South African crime credit names the SAPS, links only its crime statistics page, and says personal use only', () => {
+  const credit = DATA_CREDITS.find((entry) => entry.key === 'za-saps-crime');
+  assert.ok(credit, 'the layer must be credited');
+  const text = credit.html.replace(/<[^>]+>/g, '');
+  assert.equal(
+    text,
+    'Crime statistics and station boundaries from the South African Police Service. Personal use only; not to be passed on.',
+  );
+  const hrefs = [...credit.html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(hrefs, ['https://www.saps.gov.za/services/crimestats.php']);
+});

@@ -166,6 +166,10 @@ export const DATA_CREDITS = [
       'results from the <a href="https://results.elections.org.za/" target="_blank" rel="noopener">IEC</a>. Personal use only.',
   },
   {
+    key: 'za-saps-crime',
+    html: 'Crime statistics and station boundaries from the <a href="https://www.saps.gov.za/services/crimestats.php" target="_blank" rel="noopener">South African Police Service</a>. Personal use only; not to be passed on.',
+  },
+  {
     key: 'opensky',
     html:
       'Flights: OpenSky Network — Schäfer et al., ' +
