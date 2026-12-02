@@ -13,38 +13,58 @@
     },
     {
       "code": "JHB",
-      "status": "unresolved",
-      "note": "Mayoral vote expected Fri 27 Nov",
-      "asOf": "2026-11-24",
-      "sourceUrl": "https://www.ewn.co.za/2026/11/24/coalition-negotiations-new-joburg-mayor-now-expected-to-be-elected-friday"
+      "status": "elected",
+      "mayor": "Herman Mashaba",
+      "party": "ActionSA",
+      "coalition": ["ActionSA", "ANC", "EFF"],
+      "electedOn": "2026-11-27",
+      "note": "Elected 170 votes to 97",
+      "asOf": "2026-12-02",
+      "sourceUrl": "https://businesstech.co.za/news/government/885687/herman-mashaba-defeats-helen-zille-to-be-elected-mayor-of-johannesburg/"
     },
     {
       "code": "TSH",
-      "status": "unresolved",
-      "note": "First council sitting set for Thu 26 Nov",
-      "asOf": "2026-11-24",
-      "sourceUrl": "https://www.ewn.co.za/2026/11/24/coalition-negotiations-new-joburg-mayor-now-expected-to-be-elected-friday"
+      "status": "elected",
+      "mayor": "Nasiphi Moya",
+      "party": "ActionSA",
+      "coalition": ["ActionSA", "ANC", "EFF"],
+      "electedOn": "2026-11-26",
+      "note": "Re-elected 115 votes to 87",
+      "asOf": "2026-12-02",
+      "sourceUrl": "https://businesstech.co.za/news/government/886243/actionsas-nasiphi-moya-officially-voted-in-as-mayor-of-tshwane/"
     },
     {
       "code": "EKU",
-      "status": "unresolved",
-      "note": "Council sits Wed 25 Nov",
-      "asOf": "2026-11-24",
-      "sourceUrl": "https://www.ewn.co.za/2026/11/24/coalition-negotiations-new-joburg-mayor-now-expected-to-be-elected-friday"
+      "status": "elected",
+      "mayor": "Mziyanda Mketsu",
+      "party": "ANC",
+      "coalition": ["ANC", "ActionSA", "EFF", "MK"],
+      "electedOn": "2026-11-27",
+      "note": "Elected 141 votes to 80",
+      "asOf": "2026-12-02",
+      "sourceUrl": "https://www.citizen.co.za/news/south-africa/elections/ancs-mziyanda-mketsu-elected-executive-mayor-of-ekurhuleni/"
     },
     {
       "code": "ETH",
-      "status": "unresolved",
-      "note": "24 Nov sitting adjourned without electing a mayor",
-      "asOf": "2026-11-24",
-      "sourceUrl": "https://witness.co.za/news/2026/11/24/ethekwini-council-adjourns-without-electing-mayor-as-anc-mk-party-talks-continue/"
+      "status": "elected",
+      "mayor": "Mxolisi Phakathi",
+      "party": "MK",
+      "coalition": ["MK", "ANC"],
+      "electedOn": "2026-11-27",
+      "note": "Elected 139 votes to 75, with ANC support",
+      "asOf": "2026-12-02",
+      "sourceUrl": "https://www.sabcnews.com/sabcnews/mkps-mxolisi-phakathi-elected-ethekwini-mayor/"
     },
     {
       "code": "NMA",
-      "status": "unresolved",
-      "note": "DA-led coalition deal signed 23 Nov; mayoral vote due 24 Nov",
-      "asOf": "2026-11-24",
-      "sourceUrl": "https://theherald.co.za/politics/2026-11-24-da-led-coalition-clinches-deal-to-take-control-of-nelson-mandela-bay/"
+      "status": "elected",
+      "mayor": "Retief Odendaal",
+      "party": "DA",
+      "coalition": ["DA", "FF Plus", "UDM", "ActionSA", "ACDP", "PAC"],
+      "electedOn": "2026-11-27",
+      "note": "Elected 63 votes to 55",
+      "asOf": "2026-12-02",
+      "sourceUrl": "https://www.ewn.co.za/2026/11/27/das-retief-odendaal-elected-nelson-mandela-bay-mayor"
     },
     {
       "code": "BUF",
@@ -59,10 +79,14 @@
     },
     {
       "code": "MAN",
-      "status": "unresolved",
-      "note": "Coalition talks under way",
-      "asOf": "2026-11-19",
-      "sourceUrl": "https://www.ofm.co.za/article/centralsa/344066/lourier-park-dispute-fuels-ancyl-resistance-to-da-coalition"
+      "status": "elected",
+      "mayor": "Vumile Nikelo",
+      "party": "ANC",
+      "coalition": ["ANC", "EFF", "PA", "ActionSA", "SACP", "MK"],
+      "electedOn": "2026-11-27",
+      "note": "Elected at the first council sitting; ANC-led coalition of six parties",
+      "asOf": "2026-12-02",
+      "sourceUrl": "https://www.polity.org.za/article/da-will-hold-mangaungs-new-political-leadership-to-account-2026-11-30-1"
     }
   ]
 }
