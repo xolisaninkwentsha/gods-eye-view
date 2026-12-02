@@ -50,7 +50,7 @@ const signed = (n) =>
   formatNumber(n, { signDisplay: 'exceptZero', maximumFractionDigits: 0 });
 
 function headlineLine(precinct, { code, label }, periods) {
-  const name = t(label);
+  const name = label();
   const [latest, previous] = latestTwo(precinct, code);
   if (latest === null) return t('{label}: –', { label: name });
   const count = formatNumber(latest);
@@ -82,7 +82,7 @@ function headlineLine(precinct, { code, label }, periods) {
 function yearLine(precinct, category, periods, categories) {
   const headline = HEADLINES.find((h) => h.code === category);
   const label = headline
-    ? t(headline.label)
+    ? headline.label()
     : (categories.get(category) ?? category);
   const series = precinct.counts[category] ?? [];
   const years = periods

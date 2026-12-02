@@ -47,7 +47,7 @@ const payload = (extra = {}) => ({
   state: 'ok',
   generatedAt: '2026-01-01T00:00:00.000Z',
   periods: [
-    { start: '2025-10', end: '2025-12' },
+    { start: '2025-01', end: '2025-03' },
     { start: '2026-01', end: '2026-03' },
   ],
   categories: [
@@ -376,7 +376,8 @@ test('row controls: the legend with the counts-not-rates blurb, and the stations
   assert.equal(legend.at(-1).label, 'No statistics');
   assert.equal(
     legend[0].blurb,
-    'Counts, not rates: busy precincts show more crime.',
+    'Jan–Mar 2026 vs Jan–Mar 2025 · Counts, not rates: busy precincts show more crime.',
+    'the quarter and its comparison base lead the blurb',
   );
   assert.equal(legend[1].blurb, undefined, 'only the first entry');
   assert.equal(h.layer.getRowControls().info, undefined);
@@ -387,7 +388,7 @@ test('row controls: the legend with the counts-not-rates blurb, and the stations
   await one.layer.update();
   assert.equal(
     one.layer.getRowControls().legend[0].blurb,
-    'Counts, not rates: busy precincts show more crime. 1 station has no boundary',
+    'Jan–Mar 2026 vs Jan–Mar 2025 · Counts, not rates: busy precincts show more crime. 1 station has no boundary',
   );
   const many = harness(
     sourceOf(payload({ unmatched: { workbookOnly: 3, shapeOnly: 0 } })),

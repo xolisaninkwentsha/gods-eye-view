@@ -12,15 +12,15 @@ test('the headline codes equal the server list, in order', () => {
 
 test('each headline has a chip label and a title', () => {
   assert.deepEqual(
-    HEADLINES.map((h) => h.label),
+    HEADLINES.map((h) => h.label()),
     ['Serious 17', 'Contact', 'Property', 'Murder', 'Sexual offences', 'TRIO'],
   );
-  assert.equal(HEADLINES[0].title, '17 community-reported serious crimes');
+  assert.equal(HEADLINES[0].title(), '17 community-reported serious crimes');
   assert.equal(
-    HEADLINES[5].title,
+    HEADLINES[5].title(),
     'TRIO crime (carjacking, house and business robbery)',
   );
-  assert.ok(HEADLINES.every((h) => h.title));
+  assert.ok(HEADLINES.every((h) => h.title()));
 });
 
 test('only all-digit codes are individual offences', () => {

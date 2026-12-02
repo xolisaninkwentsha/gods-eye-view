@@ -5,7 +5,7 @@ import { inputFor as defaultInputFor } from '../../input/dispatcher.js';
 import { formatNumber, msg, t, tn } from '../../i18n/index.js';
 import { saAnchorDegrees } from '../saElections/cards.js';
 import { HEADLINES } from './categories.js';
-import { buildPrecinctCard, buildStationCard } from './cards.js';
+import { buildPrecinctCard, buildStationCard, formatPeriod } from './cards.js';
 import { legendFor } from './legend.js';
 import { FILL_ALPHA, NEUTRAL, classify, normaliseCrime } from './records.js';
 export { createSaCrimeSource } from './source.js';
@@ -549,8 +549,8 @@ export function createSaCrimeLayer({
     getRowControls() {
       const chips = HEADLINES.map((headline) => ({
         id: `cat-${headline.code}`,
-        label: t(headline.label),
-        title: t(headline.title),
+        label: headline.label(),
+        title: headline.title(),
         active: headline.code === _category,
         params: { category: headline.code },
       }));
@@ -570,7 +570,18 @@ export function createSaCrimeLayer({
           : [];
       if (legend.length) {
         const missing = _data.unmatched.workbookOnly;
-        const blurb = t(BLURB);
+        // Name the quarter and its base, so a drifted workbook shows at a glance.
+        const latest = formatPeriod(_data.periods.at(-1));
+        const previous = formatPeriod(_data.periods.at(-2));
+        const note =
+          latest && previous
+            ? t('{latest} vs {previous}', {
+                context: 'crime period',
+                latest,
+                previous,
+              })
+            : '';
+        const blurb = note ? `${note} · ${t(BLURB)}` : t(BLURB);
         legend[0].blurb =
           missing > 0
             ? `${blurb} ${tn(
@@ -588,9 +599,12 @@ export function createSaCrimeLayer({
         chips,
         segmented: {
           id: 'show',
-          label: t('Show'),
+          label: t('Show', { context: 'crime view' }),
           ariaLabel: t('Show crime as'),
-          options: [option('count', t('Count')), option('change', t('Change'))],
+          options: [
+            option('count', t('Count', { context: 'crime view' })),
+            option('change', t('Change', { context: 'crime view' })),
+          ],
         },
         legend,
         // Visible on the row, not hover-only. A layer that is off says

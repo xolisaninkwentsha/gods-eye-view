@@ -12,7 +12,7 @@ Everything is for personal display on this PC. **The data is never committed to 
 
 ## The source caveat
 
-The SAPS boundary disclaimer says the data “shall not be made available to any other person or entity without the express permission” of the SAPS. So this is personal display only on this PC. Do not share the boundary file, the cache or screenshots of them as a dataset. The statistics workbook is kept to the same rule.
+The SAPS boundary disclaimer says the data “shall not be made available to any other person or entity” without the express permission of the SAPS. So this is personal display only on this PC. Do not share the boundary file, the cache or screenshots of them as a dataset. The statistics workbook is kept to the same rule.
 
 ## Files and where they go
 
@@ -43,16 +43,16 @@ Run, from the repository root:
 node scripts/sa-crime-prepare.mjs
 ```
 
-Optional flags: `--workbook <file>`, `--boundaries <zip>` and `--out <cache dir>` (the directory that receives `sa-crime.json`, default `.gev-cache/sa-crime`). Run it again after you replace either file.
+Optional flags: `--workbook <file>`, `--boundaries <zip>` and `--out <cache dir>` (the directory that receives `sa-crime.json`, default `.gev-cache/sa-crime`). Without flags it reads the newest `.xlsx` or `.xlsm` in `local-data/sa/saps/` and `local-data/sa/saps/station_boundaries_points.zip`, so removing the old workbook is optional. Run it again after you replace either file.
 
 What it does:
 
 - **No network.** It reads the two local files only.
 - **Workbook:** reads the hidden `RAW Data` sheet with a small built-in XLSX reader (no new dependency, no macros run), finds the heading row and the quarter columns by text, and keeps the station-level rows.
-- **Boundaries:** opens the zip as downloaded, including the nested zips, and tells the polygons from the points by shapefile type. Polygons are simplified to about 56 m and rounded to 5 decimals.
+- **Boundaries:** opens the zip as downloaded, including the nested zips, and tells the polygons from the points by shapefile type. Polygons are simplified and rounded to 5 decimals. The simplification tolerance is 0.0005° (about 56 m).
 - **Join:** station names are matched after normalising case, accents and punctuation. Below 95% matched it stops and writes nothing.
 
-It prints periods, counts and timings only, never names. It stops with a named code instead of writing wrong data: `NO_WORKBOOK`, `NO_RAW_SHEET`, `NO_HEADINGS`, `NO_PERIODS`, `MISSING_HEADLINE`, `NO_BOUNDARIES`, `NO_SHAPEFILE`, `COUNT_MISMATCH`, `LOW_COVERAGE` or `BAD_ARGUMENT` (a flag is missing its value or is not recognised).
+It prints periods, counts and timings only, never names. It stops with a named code instead of writing wrong data: `NO_WORKBOOK`, `NO_RAW_SHEET`, `NO_HEADINGS`, `NO_PERIODS` (fewer than two period columns, not oldest to newest, not all the same length, or the last two not 12 months apart), `MISSING_HEADLINE`, `NO_COUNTS` (no station has a numeric latest-period count for a headline code), `NO_BOUNDARIES`, `NO_SHAPEFILE`, `COUNT_MISMATCH`, `LOW_COVERAGE` or `BAD_ARGUMENT` (a flag is missing its value or is not recognised).
 
 **Run on 26 November 2026:** it took about 4 seconds, peaked at about 410 MB of memory and wrote a cache of about 4.6 MB. It matched 1,168 of 1,174 stations. 6 stations had statistics but no boundary, and 4 boundaries had no statistics.
 
@@ -80,12 +80,14 @@ It prints periods, counts and timings only, never names. It stops with a named c
 - **Change:** the latest quarter against the same quarter a year earlier, in five classes with breaks at ±5% and ±20%. When both counts are under 10 the precinct is “Too few to compare”. Murder is mostly grey in Change for that reason.
 - **No statistics:** a precinct with no statistics is an outline only.
 - **Police-station icons:** shown at or below 80 km camera height.
+- **Row note:** the first legend entry names the quarter and its comparison base, for example “Jul–Sep 2026 vs Jul–Sep 2025”, so a changed workbook layout shows at a glance.
+- **Station card:** the station name.
 - **Precinct card:** the 6 headline groups with their change, the 5-year series for the chosen chip, the top 8 offences this quarter (offence names in English, straight from the workbook) and the source line.
 - **Counts, not rates:** the workbook has no usable population, so busy urban precincts dominate. The legend says so.
 
 ## Refreshing
 
-SAPS publishes quarterly. The next release is due on 19 February 2027. Download the new workbook, put it in `local-data/sa/saps/`, remove the old one, and re-run `node scripts/sa-crime-prepare.mjs`. The route picks the new cache up without a restart.
+SAPS publishes quarterly. SAPS’s calendar gives 19 February 2027 for the next release. Download the new workbook, put it in `local-data/sa/saps/` (the newest one is used, so removing the old one is optional), and re-run `node scripts/sa-crime-prepare.mjs`. The route picks the new cache up without a restart.
 
 ## For maintainers
 
