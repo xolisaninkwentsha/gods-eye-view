@@ -4,9 +4,10 @@ import { HEADLINE_CODES } from '../headlines.js';
 import { readCrimeWorkbook, stationKey } from './workbook.js';
 import { buildXlsx } from './xlsxFixture.mjs';
 
-const P1 = 'July 2026 to \nSeptember 2026';
-const P2 = 'October 2026 to \nDecember 2026';
-const P3 = 'January 2027 to March 2027';
+// Same quarter in successive years, like the real workbook's Q2 columns.
+const P1 = 'July 2025 to \nSeptember 2025';
+const P2 = 'July 2026 to \nSeptember 2026';
+const P3 = 'July 2027 to September 2027';
 
 const CATEGORIES = [
   ['Full 17', 'Serious 17 crimes'],
@@ -86,8 +87,8 @@ function workbook(options = {}) {
 test('reads periods, categories and stations from heading row 3', () => {
   const result = readCrimeWorkbook(workbook());
   assert.deepEqual(result.periods, [
+    { start: '2025-07', end: '2025-09' },
     { start: '2026-07', end: '2026-09' },
-    { start: '2026-10', end: '2026-12' },
   ]);
   assert.deepEqual(
     result.categories.map((c) => c.code),
@@ -113,12 +114,12 @@ test('a moved heading row (row 5) still reads', () => {
   assert.equal(result.periods.length, 2);
 });
 
-test('five period columns including October to December', () => {
+test('five yearly period columns, one with odd case', () => {
   const periods = [
+    'April 2022 to June 2022',
+    'April 2023 to \nJune 2023',
+    'April 2024 to June 2024',
     'April 2025 to June 2025',
-    'July 2025 to \nSeptember 2025',
-    'October 2025 to \nDecember 2025',
-    'January 2026 to March 2026',
     'april 2026 to JUNE 2026',
   ];
   const counts = [1, 2, 3, 4, 5];
@@ -126,7 +127,7 @@ test('five period columns including October to December', () => {
     workbook({ periods, stations: [['Test North', counts]] }),
   );
   assert.equal(result.periods.length, 5);
-  assert.deepEqual(result.periods[2], { start: '2025-10', end: '2025-12' });
+  assert.deepEqual(result.periods[2], { start: '2024-04', end: '2024-06' });
   assert.deepEqual(result.periods[4], { start: '2026-04', end: '2026-06' });
   assert.deepEqual(result.stations.get('TEST NORTH').counts['Cat 01'], counts);
 });
@@ -305,6 +306,61 @@ test('NO_PERIODS with fewer than two period columns', () => {
         workbook({ periods: [], stations: [['Test North', []]] }),
       ),
     { code: 'NO_PERIODS' },
+  );
+});
+
+test('NO_PERIODS when the periods are newest first', () => {
+  assert.throws(
+    () => readCrimeWorkbook(workbook({ periods: [P2, P1] })),
+    (err) => err.code === 'NO_PERIODS' && /order/.test(err.message),
+  );
+});
+
+test('NO_PERIODS when an extra cumulative column is added', () => {
+  // Starts earlier than the latest quarter (the reviewer's case), and one
+  // that starts later but spans six months.
+  for (const extra of [
+    'April 2026 to September 2026',
+    'October 2026 to March 2027',
+  ]) {
+    const stations = [['Test North', [1, 2, 3]]];
+    assert.throws(
+      () => readCrimeWorkbook(workbook({ periods: [P1, P2, extra], stations })),
+      { code: 'NO_PERIODS' },
+    );
+  }
+  assert.throws(
+    () =>
+      readCrimeWorkbook(
+        workbook({
+          periods: [P1, P2, 'October 2026 to March 2027'],
+          stations: [['Test North', [1, 2, 3]]],
+        }),
+      ),
+    (err) => /same months/.test(err.message),
+  );
+});
+
+test('NO_PERIODS when the last two periods are consecutive quarters', () => {
+  const periods = ['April 2026 to June 2026', 'July 2026 to September 2026'];
+  assert.throws(
+    () => readCrimeWorkbook(workbook({ periods })),
+    (err) => err.code === 'NO_PERIODS' && /12 months/.test(err.message),
+  );
+});
+
+test('NO_COUNTS when every count is stored as text', () => {
+  assert.throws(
+    () =>
+      readCrimeWorkbook(
+        workbook({
+          stations: [
+            ['Test North', ['50', '60']],
+            ['Test Süd-West', ['0', '3']],
+          ],
+        }),
+      ),
+    (err) => err.code === 'NO_COUNTS' && !/Test/.test(err.message),
   );
 });
 

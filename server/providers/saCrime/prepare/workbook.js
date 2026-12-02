@@ -4,7 +4,7 @@
  *
  * Reads the `RAW Data` sheet into periods, categories and per-station counts.
  * Anything that drifts (renamed sheet, missing headings, no period columns,
- * a missing headline code) fails with a `.code` rather than producing an
+ * a missing headline code, out-of-order periods, no numeric counts) fails with a `.code` rather than producing an
  * empty cache. Error messages carry codes and counts only, never a station
  * name or a count for one station.
  */
@@ -57,6 +57,30 @@ function periodOf(heading) {
   const start = monthOf(m[1], m[2]);
   const end = monthOf(m[3], m[4]);
   return start && end ? { start, end } : null;
+}
+
+const monthIndex = (ym) =>
+  Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5)) - 1;
+
+/**
+ * The layer takes the last period as latest and the one before as its base,
+ * so the columns must run oldest to newest, share one span, and end a year
+ * apart (the same quarter a year earlier). Reasons only, no data values.
+ */
+function checkPeriods(periods) {
+  for (let i = 1; i < periods.length; i++)
+    if (periods[i].start <= periods[i - 1].start)
+      throw fail('NO_PERIODS', 'period columns are not in ascending order');
+  const span = (p) => monthIndex(p.end) - monthIndex(p.start) + 1;
+  const first = span(periods[0]);
+  if (first < 1 || periods.some((p) => span(p) !== first))
+    throw fail('NO_PERIODS', 'period columns do not all span the same months');
+  const [prev, last] = periods.slice(-2);
+  if (monthIndex(last.start) - monthIndex(prev.start) !== 12)
+    throw fail(
+      'NO_PERIODS',
+      'the last two periods are not 12 months apart (same quarter a year earlier)',
+    );
 }
 
 const count = (v) =>
@@ -116,6 +140,7 @@ export function readCrimeWorkbook(buffer) {
   });
   if (periods.length < 2)
     throw fail('NO_PERIODS', `found ${periods.length} period columns, need 2+`);
+  checkPeriods(periods);
 
   const categories = [];
   const seen = new Set();
@@ -168,5 +193,11 @@ export function readCrimeWorkbook(buffer) {
       'MISSING_HEADLINE',
       `missing headline codes: ${missing.join(', ')}`,
     );
+  const last = periods.length - 1;
+  const anyCount = [...stations.values()].some((entry) =>
+    HEADLINE_CODES.some((code) => Number.isFinite(entry.counts[code]?.[last])),
+  );
+  if (!anyCount)
+    throw fail('NO_COUNTS', 'no station has a numeric latest-period count');
   return { periods, categories, stations, skipped };
 }

@@ -36,7 +36,9 @@ const MESSAGES = {
   NO_WORKBOOK: 'the workbook file is missing or is not a readable xlsx',
   NO_RAW_SHEET: 'the workbook has no RAW Data sheet',
   NO_HEADINGS: 'the workbook has no usable heading row',
-  NO_PERIODS: 'the workbook has fewer than two period columns',
+  NO_PERIODS:
+    'the workbook period columns are missing, out of order or not a year apart',
+  NO_COUNTS: 'the workbook has no numeric counts for the headline codes',
   MISSING_HEADLINE: 'the workbook lacks one of the six headline codes',
   NO_BOUNDARIES: 'the boundaries zip is missing or cannot be read',
   NO_SHAPEFILE: 'the boundaries zip has no polygon shapefile with names',

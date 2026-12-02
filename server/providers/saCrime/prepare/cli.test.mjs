@@ -37,8 +37,8 @@ function workbook(names = NAMES) {
     1,
     2,
     3,
+    'July 2025 to September 2025',
     'July 2026 to September 2026',
-    'October 2026 to December 2026',
   ];
   const rows = [[{ s: 'Test title' }], [{ s: 'Test subtitle' }], heading];
   names.forEach((name, n) => {
@@ -109,7 +109,7 @@ test('the CLI writes the cache and prints counts, never station names', async ()
     assert.equal(result.status, 0, result.stderr);
     const text = result.stdout + result.stderr;
     assert.doesNotMatch(text, /Test|Süd|North/);
-    assert.match(text, /periods: 2026-07\.\.2026-09, 2026-10\.\.2026-12/);
+    assert.match(text, /periods: 2025-07\.\.2025-09, 2026-07\.\.2026-09/);
     assert.match(text, /categories: 6 \(5 aggregate\)/);
     assert.match(text, /stations: 2/);
     assert.match(text, /matched 2, workbook-only 0, shape-only 0/);
