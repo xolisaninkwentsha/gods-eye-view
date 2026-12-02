@@ -43,7 +43,7 @@ Run, from the repository root:
 node scripts/sa-crime-prepare.mjs
 ```
 
-Optional flags: `--workbook <file>`, `--boundaries <zip>` and `--out <file>`. Run it again after you replace either file.
+Optional flags: `--workbook <file>`, `--boundaries <zip>` and `--out <cache dir>` (the directory that receives `sa-crime.json`, default `.gev-cache/sa-crime`). Run it again after you replace either file.
 
 What it does:
 
